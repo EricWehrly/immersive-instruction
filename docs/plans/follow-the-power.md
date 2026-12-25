@@ -133,10 +133,10 @@ three change the same files.
 | ITER to spherical and ITER to fission both walk forward and back, ending on the same machine you get by picking it directly | `test_machine_change.gd` |
 | Every cue in the code is in the map, and the running ones stop on pause | `test_sfx_cues.gd`, `test_power_tour.gd` |
 | 90 fps at 1080p on the 3080 with the plant showing | [1.8 to 2.0 ms average](take-apart.md#frame-time), 11.1 allowed |
+| No pipe cuts through a machine, a pump or a wall except where it has a collar or a sleeve | `test_power.gd`, all four designs |
 
-**Seen in the pictures and left as they are:** the cold coolant pipes pass the reactor room's wall without a
-collar; the turbine and generator casings are dark on the camera's side; a white glare in the floor at the
-turbine stop, cause unknown; the control rods read as a dense gold thicket.
+**Seen in the pictures and left as they are:** the turbine and generator casings are dark on the camera's side;
+a white glare in the floor at the turbine stop, cause unknown; the control rods read as a dense gold thicket.
 
 ## Open questions
 
