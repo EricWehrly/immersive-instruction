@@ -9,7 +9,7 @@ Design: [gdd.md](gdd.md). Choices: [decisions.md](decisions.md).
 
 ## Next, in order
 
-1. `tokamak-scene` (take-apart): in progress
+1. `tokamak-scene` (take-apart): playable, about 1.5 ms a frame on the 3080; waiting for you to try it
 2. `knowledge-base` (ask-the-machine): needs nothing from outside
 3. `lhc-dipole` (take-apart)
 4. `ask-typed` (ask-the-machine): needs a yes to downloading small models

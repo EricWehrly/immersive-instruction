@@ -12,3 +12,7 @@ Newest last. "By default" means Claude chose it and you can overturn it.
 | 2026-12-24 | The LHC exhibit is one main dipole | default | Most of the machine is 1,232 of these |
 | 2026-12-24 | The gap decision is made by code, not by the model | default | Small models invent rather than decline |
 | 2026-12-24 | Work lands on `main`; there is no GitHub remote yet | default | Creating one is your call. Until then the only copy is on F: |
+| 2026-12-24 | The exhibit opens with a third of the machine cut away | default | Closed, it is a steel drum and nothing shows |
+| 2026-12-24 | Whatever a picked part has to pass through fades to a ghost and lets clicks through | default | Otherwise the part sticks half out of a solid wall |
+| 2026-12-24 | ITER is drawn with 432 wall blocks, not 440 | default | Equal blocks in nine equal sectors; the real eight extras fit round ports, which come with `machine-detail` |
+| 2026-12-24 | Each design is framed to fill the view | default | SPARC at ITER's distance would be a speck. The cost: they look the same size until there is a size cue |

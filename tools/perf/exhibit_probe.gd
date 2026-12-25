@@ -1,0 +1,80 @@
+extends Node
+## Frame times of the exhibit, one EXHIBIT_PERF line per design and state while the camera orbits.
+## Run: godot.sh --force-windowed res://tools/perf/exhibit_probe.tscn
+
+const SECONDS := 5.0
+const SETTLE_SECONDS := 2.0
+const STATES: Array[String] = ["assembled", "start", "apart"]
+## Picked: the blanket pulled out alone, which ghosts four parts.
+const ITER_STATES: Array[String] = ["picked", "start_no_reflections"]
+
+var _hall: ExhibitHall
+
+
+func _ready() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	_hall = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	add_child(_hall)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	await _run()
+	get_tree().quit()
+
+
+func _run() -> void:
+	var environment := _hall.get_world_3d().environment
+	for variant in TokamakSpec.VARIANTS:
+		if variant != _hall.variant:
+			EventBus.emit(MachineEvents.VariantAsked.new(variant))
+		for state in STATES + (ITER_STATES if variant == &"iter" else [] as Array[String]):
+			EventBus.emit(MachineEvents.PutBackAsked.new())
+			EventBus.emit(MachineEvents.CutawayAsked.new(state != "assembled"))
+			environment.ssr_enabled = state != "start_no_reflections"
+			if state == "apart":
+				EventBus.emit(MachineEvents.SpreadAsked.new(1.0))
+			elif state == "picked":
+				for part in _hall.disassembly.parts():
+					if part.id == &"tokamak.blanket":
+						part.activate()
+			await get_tree().create_timer(SETTLE_SECONDS).timeout
+			while not _hall.disassembly.is_settled():
+				await get_tree().process_frame
+			await _measure(variant, state)
+
+
+func _measure(variant: StringName, state: String) -> void:
+	var viewport := get_viewport().get_viewport_rid()
+	var rig := _hall.viewer.camera_rig
+	var from := rig.yaw
+	if _hall.resolution != null:
+		_hall.resolution.stats = DynamicResolutionStats.new()
+	var frames := PackedFloat32Array()
+	var gpu := 0.0
+	var draws := 0
+	var primitives := 0
+	await get_tree().process_frame
+	var start := Time.get_ticks_usec()
+	var last := start
+	while last - start < SECONDS * 1000000.0:
+		rig.yaw = from + TAU * (last - start) / (SECONDS * 1000000.0)
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		frames.append((now - last) / 1000.0)
+		last = now
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+		draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		primitives = maxi(primitives,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	rig.yaw = from
+	var sorted := frames.duplicate()
+	sorted.sort()
+	var total := 0.0
+	for ms in frames:
+		total += ms
+	var resolution := "off"
+	if _hall.resolution != null:
+		resolution = "%s, levels %s" % [_hall.resolution.hud_line(),
+				_hall.resolution.stats.summary()["frames_at_level"]]
+	print("EXHIBIT_PERF: %s %s | frames %d | ms avg %.2f p95 %.2f p99 %.2f worst %.2f | gpu %.2f | draws %d | prims %d | %s" % [
+			variant, state, frames.size(), total / frames.size(), sorted[int(sorted.size() * 0.95)],
+			sorted[int(sorted.size() * 0.99)], sorted[-1], gpu / frames.size(), draws, primitives, resolution])

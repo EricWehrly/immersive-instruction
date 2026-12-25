@@ -1,0 +1,107 @@
+class_name MachinePart
+extends InteractiveViewerPart
+## One part of a machine, or one piece of a part: its meshes, its clickable shapes and how far it moves
+## when taken out. A part with MachinePart children is a group and its pieces do the moving; a piece
+## carries its part's id, so a click anywhere on a part reports that id.
+
+## How clear a fully ghosted part is, 0..1.
+const GHOST_CLEAR := 0.88
+
+## Displacement from home when fully out.
+var travel := Vector3.ZERO
+## The parts this one goes through on its way out, while they are still home.
+var passes_through: Array[StringName] = []
+
+var _ghost := 0.0
+var _cut_meshes: Array[MeshInstance3D] = []
+var _cut_shapes: Array[CollisionShape3D] = []
+
+
+static func make(part_id: StringName, node_name: String = "", moves: Vector3 = Vector3.ZERO) -> MachinePart:
+	var part := MachinePart.new()
+	part.id = part_id
+	# A node name cannot hold the id's dots.
+	part.name = node_name if node_name != "" else String(part_id).replace(".", "_")
+	part.travel = moves
+	part.monitoring = false
+	part.collision_mask = 0
+	return part
+
+
+func add_piece(node_name: String, moves: Vector3) -> MachinePart:
+	var piece := MachinePart.make(id, node_name, moves)
+	add_child(piece)
+	return piece
+
+
+func pieces() -> Array[MachinePart]:
+	var out: Array[MachinePart] = []
+	for child in get_children():
+		if child is MachinePart:
+			out.append(child)
+	return out
+
+
+## `cut` marks what a cutaway view leaves out.
+func add_mesh(mesh: Mesh, material: Material, angle: float = 0.0, cut: bool = false) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.rotation.y = angle
+	add_child(instance)
+	if cut:
+		_cut_meshes.append(instance)
+	return instance
+
+
+func add_hull(points: PackedVector3Array, cut: bool = false) -> void:
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	add_child(collider)
+	if cut:
+		_cut_shapes.append(collider)
+
+
+func mesh_instances() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for node in find_children("*", "MeshInstance3D", true, false):
+		out.append(node)
+	return out
+
+
+func set_progress(progress: float) -> void:
+	var parts := pieces()
+	if parts.is_empty():
+		position = travel * progress
+	for piece in parts:
+		piece.set_progress(progress)
+
+
+## 0 solid, 1 a faint outline that casts no shadow. A ghost lets clicks through to what stands inside it.
+func set_ghost(amount: float) -> void:
+	if amount == _ghost:
+		return
+	_ghost = amount
+	for mesh in mesh_instances():
+		mesh.transparency = amount * GHOST_CLEAR
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if amount > 0.5 \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	collision_layer = 0 if amount > 0.0 else 1
+	for piece in pieces():
+		piece.collision_layer = collision_layer
+
+
+func set_cutaway(on: bool) -> void:
+	for mesh in _cut_meshes:
+		mesh.visible = not on
+	for shape in _cut_shapes:
+		shape.disabled = on
+	for piece in pieces():
+		piece.set_cutaway(on)
+
+
+func set_highlight(overlay: Material) -> void:
+	for mesh in mesh_instances():
+		mesh.material_overlay = overlay

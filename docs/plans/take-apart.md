@@ -51,6 +51,9 @@ Variants: **ITER** (6.2 m, superconducting), **SPARC** (1.85 m and 12.2 T: stron
 smaller), **spherical, like NSTX-U** (0.94 m, aspect ratio 1.7: a cored apple). Where a published number is
 missing, the spec marks it `estimated`, and the panel says so.
 
+Clicking one part pulls it out alone. `PASSES_THROUGH` in the builder says what each part meets on its way
+out; those fade and stop taking clicks until it is back.
+
 ## Milestones
 
 | | What | Done when |
@@ -63,6 +66,36 @@ missing, the spec marks it `estimated`, and the panel says so.
 
 `tokamak-scene` first, `lhc-dipole` second because it tests the structure while it is still cheap to
 change. `headset` can start any time after `tokamak-scene`.
+
+## Frame time
+
+Measured 2026-12-24 with `tools/perf/exhibit_probe.tscn`: 1920x1080 window, RTX 3080, vsync off, camera
+circling once in 5 s, nothing else running from the job queue. The target is 11.1 ms (90 fps).
+
+| ITER | Average | 99% of frames under | Slowest frame | GPU |
+|---|---|---|---|---|
+| Closed | 1.54 ms | 2.17 ms | 4.01 ms | 1.12 ms |
+| As it opens, cut away | 1.49 ms | 1.82 ms | 2.25 ms | 1.11 ms |
+| Fully apart | 1.48 ms | 1.85 ms | 2.62 ms | 1.10 ms |
+| Wall blocks picked, four parts ghosted | 1.74 ms | 2.06 ms | 2.77 ms | 1.37 ms |
+| As it opens, no reflections | 1.19 ms | 1.74 ms | 2.67 ms | 0.78 ms |
+
+SPARC and the spherical design average 1.49 to 1.55 ms. At most 141 draw calls and 523,000 primitives.
+Dynamic resolution never had to step down. Screen-space reflections cost about 0.3 ms.
+
+So there is room for far more detail (`machine-detail`). Not measured: the headset, which draws several
+times as many pixels, once per eye.
+
+## Found while building, not done
+
+- **Small flaws in the picture**: slight shadow banding inside the outer shell close up, and a faint vertical
+  line on the closed shell near the cutaway's edge.
+- **A size cue.** Every design is framed to fill the view, so SPARC looks as big as ITER. A 1.8 m figure on
+  the floor would fix it. Goes with `machine-detail`, or earlier if you miss it.
+- **Exported builds** need an export filter for the knowledge `.md` files, which Godot leaves out.
+- **Drawn from proportion, not from a source** (marked `estimated` in the spec): ITER's coil outline, wall and
+  shell thicknesses, ring positions and cryostat; most of SPARC's build beyond its plasma, field and coil
+  counts; the spherical design apart from its field and current.
 
 ## Open questions
 
