@@ -2,6 +2,9 @@ class_name MachineEvents
 extends RefCounted
 ## The EventBus events between a machine exhibit and whatever drives or shows it.
 
+## Where a visitor on foot can be put.
+enum Place { HALL, MAGNETS, CHAMBER }
+
 
 ## Asked for: how far apart the whole machine should be, 0 to 1.
 class SpreadAsked extends RefCounted:
@@ -90,3 +93,26 @@ class ExhibitShown extends RefCounted:
 		variant = shown
 		title = shown_as
 		numbers = rows
+
+
+## Asked for: walk, starting at (or moving to) a place.
+class VisitAsked extends RefCounted:
+	var place: Place
+
+	func _init(value: Place) -> void:
+		place = value
+
+
+## Asked for: stop walking and look from outside again.
+class VisitEndAsked extends RefCounted:
+	pass
+
+
+## Happened: the visitor got on their feet, moved to another place or left.
+class VisitChanged extends RefCounted:
+	var on_foot: bool
+	var place: Place
+
+	func _init(walking: bool, at: Place) -> void:
+		on_foot = walking
+		place = at

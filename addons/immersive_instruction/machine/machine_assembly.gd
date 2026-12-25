@@ -9,6 +9,8 @@ var step := 1
 
 var _disassembly: MachineDisassembly
 var _order: Array[StringName] = []
+# A click on foot only describes.
+var _on_foot := false
 
 
 func _init(disassembly: MachineDisassembly) -> void:
@@ -20,6 +22,7 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.NextStepAsked, _on_next_step_asked)
 	EventBus.subscribe(MachineEvents.StepBackAsked, _on_step_back_asked)
 	EventBus.subscribe(InteractivePartActivated, _on_part_activated)
+	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
 func _exit_tree() -> void:
@@ -27,6 +30,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.NextStepAsked, _on_next_step_asked)
 	EventBus.unsubscribe(MachineEvents.StepBackAsked, _on_step_back_asked)
 	EventBus.unsubscribe(InteractivePartActivated, _on_part_activated)
+	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
 ## Call once the disassembly holds a new machine. Ids in `order` the machine lacks are skipped.
@@ -44,6 +48,7 @@ func waiting() -> StringName:
 
 func _apply(at_once: bool) -> void:
 	_disassembly.click_toggles = not building
+	_disassembly.clear_at_rest = not building
 	_disassembly.put_together()
 	var next := waiting()
 	for part in _disassembly.parts():
@@ -84,5 +89,9 @@ func _on_step_back_asked(_event: MachineEvents.StepBackAsked) -> void:
 
 
 func _on_part_activated(event: InteractivePartActivated) -> void:
-	if event.part.id == waiting():
+	if not _on_foot and event.part.id == waiting():
 		_go(step + 1, WorldInteraction.CLOSE)
+
+
+func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:
+	_on_foot = event.on_foot

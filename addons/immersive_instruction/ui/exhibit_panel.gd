@@ -34,6 +34,10 @@ var title_label := Label.new()
 var part_title := Label.new()
 var part_text := Label.new()
 var numbers := GridContainer.new()
+var walk_button := Button.new()
+var visit_block := VisitBlock.new()
+
+var _frame := PanelContainer.new()
 
 var _part_scroll := ScrollContainer.new()
 var _build_box := VBoxContainer.new()
@@ -47,6 +51,7 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.subscribe(MachineEvents.DisassemblyChanged, _on_disassembly_changed)
 	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
+	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
 func _exit_tree() -> void:
@@ -54,6 +59,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.unsubscribe(MachineEvents.DisassemblyChanged, _on_disassembly_changed)
 	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
+	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
 func _ready() -> void:
@@ -62,16 +68,16 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
-	var frame := PanelContainer.new()
-	frame.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	frame.offset_left = -WIDTH
+	root.add_child(visit_block)
+	_frame.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_frame.offset_left = -WIDTH
 	# Without this the wheel falls through the panel and zooms the camera.
-	frame.mouse_force_pass_scroll_events = false
-	root.add_child(frame)
+	_frame.mouse_force_pass_scroll_events = false
+	root.add_child(_frame)
 	var margin := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
-	frame.add_child(margin)
+	_frame.add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
@@ -80,6 +86,10 @@ func _ready() -> void:
 	_heading(title_label, 26)
 	column.add_child(title_label)
 	column.add_child(_choices(VARIANT_LABELS, variant_buttons, _ask_variant))
+	walk_button.text = "Walk"
+	walk_button.focus_mode = Control.FOCUS_NONE
+	walk_button.pressed.connect(_ask_walk)
+	column.add_child(walk_button)
 
 	_build_box.add_theme_constant_override("separation", 8)
 	column.add_child(_build_box)
@@ -175,6 +185,14 @@ func _heading(label: Label, size: int) -> void:
 
 func _ask_mode(building: bool) -> void:
 	EventBus.emit(MachineEvents.ModeAsked.new(building))
+
+
+func _ask_walk() -> void:
+	EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place.HALL))
+
+
+func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:
+	_frame.visible = not event.on_foot
 
 
 func _ask_step() -> void:

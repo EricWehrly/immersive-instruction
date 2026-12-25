@@ -63,6 +63,34 @@ func test_opens_building_with_the_plasma_and_the_first_coils_waiting() -> void:
 	assert_false(_hall.panel.spread_slider.visible)
 
 
+func _clear() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for part in _hall.disassembly.parts():
+		if part.present and part.mesh_instances()[0].transparency > 0.01:
+			out.append(part.id)
+	return out
+
+
+func test_what_is_in_is_seen_whole_except_as_the_next_part_goes_through_it() -> void:
+	var went_through: Array[StringName] = []
+	for step in range(1, TokamakBuilder.BUILD_ORDER.size()):
+		assert_eq(_clear(), [] as Array[StringName], "waiting for %s" % TokamakBuilder.BUILD_ORDER[step])
+		_hall.panel.step_button.pressed.emit()
+		for i in 2000:
+			_hall.disassembly.step(1.0 / 60.0)
+			for id in _clear():
+				if id not in went_through:
+					went_through.append(id)
+			if _hall.disassembly.is_settled():
+				break
+	assert_eq(_clear(), [] as Array[StringName], "finished")
+	assert_has(went_through, TOROIDAL)
+	_mode(false)
+	_hall.disassembly.set_out(SOLENOID, true)
+	_settle()
+	assert_eq(_clear(), [&"tokamak.cryostat"] as Array[StringName], "taken apart, it stays clear")
+
+
 func test_parts_go_in_in_the_story_order_and_stop_at_the_ends() -> void:
 	_hall.panel.back_button.pressed.emit()
 	assert_eq(_hall.assembly.step, 1)

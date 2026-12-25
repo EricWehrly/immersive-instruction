@@ -13,6 +13,8 @@ var cutaway := false
 var selected: StringName = &""
 ## Whether clicking a part pulls it out or puts it back, as well as selecting it.
 var click_toggles := true
+## Whether what a part passes through stays clear while that part rests outside, or only as it goes by.
+var clear_at_rest := true
 
 var _parts: Array[MachinePart] = []
 var _spread := 0.0
@@ -114,6 +116,32 @@ func select(part_id: StringName) -> void:
 	EventBus.emit(MachineEvents.PartChosen.new(selected))
 
 
+## How the machine is shown now, for `restore`.
+func state() -> Dictionary:
+	var present: Dictionary = {}
+	for part in _parts:
+		present[part.id] = part.present
+	return {"spread": spread_asked, "out": _out.duplicate(), "present": present, "selected": selected,
+			"click_toggles": click_toggles}
+
+
+## The finished machine at once: every part there and home, none selected, clicks only selecting.
+func show_finished() -> void:
+	for part in _parts:
+		set_present(part.id, true)
+	click_toggles = false
+	_snap(0.0, {})
+	select(&"")
+
+
+func restore(saved: Dictionary) -> void:
+	for part in _parts:
+		set_present(part.id, saved["present"][part.id])
+	click_toggles = saved["click_toggles"]
+	_snap(saved["spread"], saved["out"])
+	select(saved["selected"])
+
+
 func is_settled() -> bool:
 	if _spread != spread_asked:
 		return false
@@ -153,6 +181,17 @@ func _process(delta: float) -> void:
 	step(delta)
 
 
+# Puts everything where it is asked to be without the travel.
+func _snap(spread: float, out: Dictionary) -> void:
+	spread_asked = spread
+	_spread = spread
+	_spread_ease.reset()
+	for part in _parts:
+		set_out(part.id, out.get(part.id, false), true)
+	step(0.0)
+	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
+
+
 func _approach(ease_state: MotionEase, current: float, target: float, rate: float, delta: float) -> float:
 	var next: float = ease_state.toward(current, target, rate, delta)
 	if absf(next - target) < SETTLED:
@@ -166,7 +205,8 @@ func _ghost_of(part_id: StringName) -> float:
 	var out := 0.0
 	for part in _parts:
 		if part_id in part.passes_through:
-			out = maxf(out, _out_value[part.id])
+			var value: float = _out_value[part.id]
+			out = maxf(out, value if clear_at_rest else 1.0 - pow(2.0 * value - 1.0, 4.0))
 	return out * (1.0 - progress_of(part_id)) if out > 0.0 else 0.0
 
 

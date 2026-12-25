@@ -26,6 +26,13 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	var variant := StringName(shot.get_slice("_", 0))
 	if variant != hall.variant:
 		EventBus.emit(MachineEvents.VariantAsked.new(variant))
+	# <design>_figure is the opening view; <design>_walk_<place> stands there.
+	if shot.get_slice("_", 1) == "figure":
+		return
+	if shot.get_slice("_", 1) == "walk":
+		var place: String = shot.get_slice("_", 2).to_upper()
+		EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place[place]))
+		return
 	if shot.get_slice("_", 1) == "build":
 		for i in int(shot.get_slice("_", 2)) - 1:
 			EventBus.emit(MachineEvents.NextStepAsked.new())

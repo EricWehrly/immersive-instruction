@@ -64,5 +64,8 @@ here than its quality alone suggests.
 
 ## Input
 
-Mouse and keyboard now. The headset next: grab a part and pull it out by hand. Both raise the same events,
+Mouse and keyboard now. From outside: drag, scroll and click. On foot: WASD, Shift to run, Ctrl to crouch,
+a click to ask what something is, Backspace to leave. Space pauses the machine in both.
+
+The headset next: grab a part and pull it out by hand. Both raise the same events,
 so an exhibit never knows which was used.
