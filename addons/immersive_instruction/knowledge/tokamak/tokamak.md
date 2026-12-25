@@ -1,0 +1,19 @@
+---
+id: tokamak
+title: Tokamak
+asks:
+  - What is a tokamak?
+  - How does a tokamak work?
+  - Is fusion power real or theoretical?
+  - Has a tokamak ever made energy?
+sources:
+  - https://en.wikipedia.org/wiki/Tokamak
+  - https://en.wikipedia.org/wiki/Joint_European_Torus
+  - https://en.wikipedia.org/wiki/ITER
+---
+
+A tokamak holds a ring of gas so hot that its atoms fuse. No wall could touch that gas, so magnets hold it in the middle of the room instead.
+
+At that heat, electrons come loose from their atoms, and what is left is a plasma: charged particles, which a magnetic field can steer. Two fields are laid over each other. One runs the long way around the ring, the other the short way, and together they make a spiral that keeps particles inside.
+
+Tokamaks are real, and many have run. In 2023 the JET machine made 69 megajoules of fusion energy in one six-second shot. What nobody has shown is a tokamak that gives back more energy than it takes to run.

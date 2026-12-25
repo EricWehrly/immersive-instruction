@@ -44,5 +44,5 @@ Ming's own GPU needs are unpublished, so it needs a measurement before it is a r
 10 GB with the scene and a language model.
 
 To settle it by ear on our own words: six sentences from the knowledge base ("Niobium-tin becomes
-superconducting below 18 kelvin"), spoken by Ming, Phonon, Kokoro and Qwen3-TTS. That needs about 7 GB of
-downloads.
+superconducting below 18 kelvin"), spoken by Ming, Phonon, Kokoro and Qwen3-TTS. That needs about 6 GB of
+downloads from Hugging Face: Ming 3.0, Qwen3-TTS 2.5, Kokoro 0.4, Phonon 0.2.
