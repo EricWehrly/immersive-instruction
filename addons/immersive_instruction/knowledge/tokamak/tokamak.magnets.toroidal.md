@@ -1,6 +1,7 @@
 ---
 id: tokamak.magnets.toroidal
 title: Toroidal field coils
+need: No wall can touch gas this hot. So what holds it?
 asks:
   - What are the big D-shaped coils?
   - What do the toroidal field coils do?

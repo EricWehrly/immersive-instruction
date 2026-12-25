@@ -1,6 +1,7 @@
 ---
 id: tokamak.magnets.solenoid
 title: Central solenoid
+need: A field that only runs round the ring lets particles leak out. What twists it, and starts the heating?
 asks:
   - What is the column in the middle?
   - What does the central solenoid do?

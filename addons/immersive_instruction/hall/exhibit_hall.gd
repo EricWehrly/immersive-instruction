@@ -18,6 +18,7 @@ const ZOOM_LIMITS := Vector2(0.1, 2.5)
 
 var viewer: InteractiveViewer
 var disassembly: MachineDisassembly
+var assembly: MachineAssembly
 var panel: ExhibitPanel
 var variant: StringName
 var machine: Node3D
@@ -36,14 +37,20 @@ var _height_ease := MotionEase.new()
 var _zoom := 1.0
 var _set_distance := 10.0
 var _snap_frame := true
+var _boxes_stale := false
+## The underside of the whole machine, so that the floor does not rise while parts are missing.
+var _base_height := 0.0
+var _floor_ease := MotionEase.new()
 
 
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.VariantAsked, _on_variant_asked)
+	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.VariantAsked, _on_variant_asked)
+	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 
 
 func _ready() -> void:
@@ -61,6 +68,8 @@ func _ready() -> void:
 	highlight.shader = HIGHLIGHT
 	disassembly = MachineDisassembly.new(highlight)
 	add_child(disassembly)
+	assembly = MachineAssembly.new(disassembly)
+	add_child(assembly)
 	panel = ExhibitPanel.new()
 	add_child(panel)
 	if ProjectSettings.get_setting("edub_toolkit/dynamic_resolution/enabled", false):
@@ -82,6 +91,8 @@ func show_variant(wanted: StringName) -> void:
 		parts.append(child)
 	EventBus.emit(MachineEvents.ExhibitShown.new(variant, spec.title, spec.key_numbers()))
 	disassembly.set_machine(parts, true)
+	_base_height = _merged(disassembly.boxes()).position.y
+	assembly.set_machine(TokamakBuilder.BUILD_ORDER)
 	_zoom = 1.0
 	_snap_frame = true
 	frame(0.0)
@@ -91,11 +102,10 @@ func show_variant(wanted: StringName) -> void:
 func frame(delta: float) -> void:
 	var rig := viewer.camera_rig
 	var camera := viewer.camera
-	if _snap_frame or not disassembly.is_settled():
+	if _snap_frame or _boxes_stale or not disassembly.is_settled():
 		_boxes = disassembly.boxes()
-		_bounds = _boxes[0]
-		for box in _boxes:
-			_bounds = _bounds.merge(box)
+		_bounds = _merged(_boxes)
+		_boxes_stale = false
 	var window := get_viewport().get_visible_rect().size
 	var aspect := maxf(window.x - ExhibitPanel.WIDTH, 1.0) / maxf(window.y, 1.0)
 	var height := _bounds.get_center().y
@@ -114,15 +124,28 @@ func frame(delta: float) -> void:
 	_set_distance = minf(_fit_distance * _zoom, OrbitCameraDragInput.MAX_FOLLOW_DISTANCE)
 	rig.follow_distance = _set_distance
 	rig.orbit_height = _fit_height
+	var floor_height := minf(_base_height, _bounds.position.y) - maxf(_bounds.size.y * 0.004, 0.02)
 	if _snap_frame:
 		rig.snap_to_target()
-		_snap_frame = false
+	# A part that appears waiting below the machine would otherwise drop the floor in one frame.
+	if _snap_frame or not assembly.building:
+		_floor_ease.reset()
+	else:
+		floor_height = _floor_ease.toward(_floor.position.y, floor_height, FRAME_RATE, delta)
+	_floor.position.y = floor_height
+	_snap_frame = false
 	camera.near = maxf(_set_distance * 0.01, 0.05)
 	camera.h_offset = _set_distance * tan(deg_to_rad(camera.fov) * 0.5) * ExhibitPanel.WIDTH / maxf(window.y, 1.0)
-	_floor.position.y = _bounds.position.y - maxf(_bounds.size.y * 0.004, 0.02)
 	_key.directional_shadow_max_distance = _set_distance + _bounds.size.length()
 	_rim.rotation = Vector3(deg_to_rad(-18.0), rig.yaw + PI - 0.7, 0.0)
 	_fill.rotation = Vector3(deg_to_rad(-10.0), rig.yaw + 0.5, 0.0)
+
+
+static func _merged(boxes: Array[AABB]) -> AABB:
+	var out := boxes[0]
+	for box in boxes:
+		out = out.merge(box)
+	return out
 
 
 # One box round everything would mostly hold air: what goes out sideways stays low, what goes up stays narrow.
@@ -145,6 +168,10 @@ func _process(delta: float) -> void:
 func _on_variant_asked(event: MachineEvents.VariantAsked) -> void:
 	if event.variant != variant:
 		show_variant(event.variant)
+
+
+func _on_assembly_changed(_event: MachineEvents.AssemblyChanged) -> void:
+	_boxes_stale = true
 
 
 func _build_room() -> void:

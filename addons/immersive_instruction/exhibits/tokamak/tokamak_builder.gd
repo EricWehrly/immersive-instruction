@@ -19,6 +19,12 @@ const PASSES_THROUGH := {
 	&"tokamak.divertor": [&"tokamak.cryostat", &"tokamak.magnets.poloidal", &"tokamak.magnets.toroidal",
 			&"tokamak.vessel"],
 }
+## The order the exhibit builds a machine up in: each part answers a problem the ones before it leave. Not
+## how a tokamak is assembled. A design without one of these skips it.
+const BUILD_ORDER: Array[StringName] = [
+	&"tokamak.plasma", &"tokamak.magnets.toroidal", &"tokamak.magnets.solenoid", &"tokamak.magnets.poloidal",
+	&"tokamak.vessel", &"tokamak.blanket", &"tokamak.divertor", &"tokamak.cryostat",
+]
 
 var _spec: TokamakSpec
 var _section: TokamakSection

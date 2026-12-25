@@ -29,6 +29,39 @@ class VariantAsked extends RefCounted:
 		variant = value
 
 
+## Asked for: build the machine up one part at a time, or (false) take the whole one apart.
+class ModeAsked extends RefCounted:
+	var building: bool
+
+	func _init(value: bool) -> void:
+		building = value
+
+
+## Asked for, while building: put in the part that waits.
+class NextStepAsked extends RefCounted:
+	pass
+
+
+## Asked for, while building: take the last part out again.
+class StepBackAsked extends RefCounted:
+	pass
+
+
+## Happened: the mode or what is built changed. `step` of `total` parts are in; `waiting` is the part that
+## comes next, empty when the machine is complete or not being built.
+class AssemblyChanged extends RefCounted:
+	var building: bool
+	var step: int
+	var total: int
+	var waiting: StringName
+
+	func _init(is_building: bool, parts_in: int, of_parts: int, next_part: StringName) -> void:
+		building = is_building
+		step = parts_in
+		total = of_parts
+		waiting = next_part
+
+
 ## Happened: the asked spread or the cutaway changed.
 class DisassemblyChanged extends RefCounted:
 	var spread: float

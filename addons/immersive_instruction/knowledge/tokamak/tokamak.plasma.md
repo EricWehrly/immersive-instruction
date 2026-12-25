@@ -1,6 +1,7 @@
 ---
 id: tokamak.plasma
 title: Plasma
+need: A ring of gas hot enough to fuse. Everything else in this machine is here to serve it.
 asks:
   - What is the glowing thing in the middle?
   - How hot is the plasma?

@@ -26,6 +26,11 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	var variant := StringName(shot.get_slice("_", 0))
 	if variant != hall.variant:
 		EventBus.emit(MachineEvents.VariantAsked.new(variant))
+	if shot.get_slice("_", 1) == "build":
+		for i in int(shot.get_slice("_", 2)) - 1:
+			EventBus.emit(MachineEvents.NextStepAsked.new())
+		return
+	EventBus.emit(MachineEvents.ModeAsked.new(false))
 	match shot.get_slice("_", 1):
 		"apart":
 			EventBus.emit(MachineEvents.SpreadAsked.new(1.0))

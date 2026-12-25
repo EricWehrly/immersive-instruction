@@ -1,7 +1,7 @@
 class_name MachineDisassembly
 extends Node
 ## How far apart a machine is, and which part is selected. Parts arrive outside-in: each takes its own
-## overlapping slice of the 0..1 spread, and a clicked part can be out on its own as well.
+## overlapping slice of the 0..1 spread, and a part can be out on its own as well, or not there at all.
 
 const STAGE_LENGTH := 0.28
 const SPREAD_RATE := 5.0
@@ -11,6 +11,8 @@ const SETTLED := 0.0005
 var spread_asked := 0.0
 var cutaway := false
 var selected: StringName = &""
+## Whether clicking a part pulls it out or puts it back, as well as selecting it.
+var click_toggles := true
 
 var _parts: Array[MachinePart] = []
 var _spread := 0.0
@@ -53,6 +55,7 @@ func set_machine(parts: Array[MachinePart], cut: bool) -> void:
 		_out_value[part.id] = 0.0
 		_out_ease[part.id] = MotionEase.new()
 	selected = &""
+	click_toggles = true
 	_set_cutaway(cut)
 	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
 	EventBus.emit(MachineEvents.PartChosen.new(selected))
@@ -78,6 +81,39 @@ static func stage_progress(spread: float, index: int, stage_count: int) -> float
 	return smoothstep(start, start + STAGE_LENGTH, spread)
 
 
+## Every part home and none selected. The cutaway stays as it is.
+func put_together() -> void:
+	spread_asked = 0.0
+	for part in _parts:
+		_out[part.id] = false
+	select(&"")
+	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
+
+
+## Takes one part out on its own, or brings it home. `at_once` skips the travel.
+func set_out(part_id: StringName, out: bool, at_once: bool = false) -> void:
+	_out[part_id] = out
+	if at_once:
+		_out_value[part_id] = 1.0 if out else 0.0
+		_out_ease[part_id].reset()
+
+
+## An absent part is also sent home, so it arrives from wherever it is next put.
+func set_present(part_id: StringName, on: bool) -> void:
+	for part in _parts:
+		if part.id == part_id:
+			part.set_present(on)
+	if not on:
+		set_out(part_id, false, true)
+
+
+func select(part_id: StringName) -> void:
+	for part in _parts:
+		part.set_highlight(_highlight if part.id == part_id else null)
+	selected = part_id
+	EventBus.emit(MachineEvents.PartChosen.new(selected))
+
+
 func is_settled() -> bool:
 	if _spread != spread_asked:
 		return false
@@ -97,10 +133,13 @@ func step(delta: float) -> void:
 		part.set_ghost(_ghost_of(part.id))
 
 
-## One box for each set of pieces that rises or falls together, where they are now, hidden ones included.
+## One box for each set of pieces that rises or falls together, where they are now: cut-away meshes
+## included, absent parts not.
 func boxes() -> Array[AABB]:
 	var out: Array[AABB] = []
 	for part in _parts:
+		if not part.present:
+			continue
 		var by_rise: Dictionary = {}
 		for mesh in part.mesh_instances():
 			var rise: float = (mesh.get_parent() as MachinePart).travel.y
@@ -154,12 +193,8 @@ func _on_spread_asked(event: MachineEvents.SpreadAsked) -> void:
 
 
 func _on_put_back_asked(_event: MachineEvents.PutBackAsked) -> void:
-	spread_asked = 0.0
-	for part in _parts:
-		_out[part.id] = false
 	_set_cutaway(false)
-	_select(&"")
-	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
+	put_together()
 
 
 func _on_cutaway_asked(event: MachineEvents.CutawayAsked) -> void:
@@ -168,15 +203,9 @@ func _on_cutaway_asked(event: MachineEvents.CutawayAsked) -> void:
 
 
 func _on_part_activated(event: InteractivePartActivated) -> void:
-	var part_id := event.part.id
-	if not _out.has(part_id):
+	var part := event.part as MachinePart
+	if part == null or not _out.has(part.id) or not part.present:
 		return
-	_out[part_id] = not _out[part_id]
-	_select(part_id)
-
-
-func _select(part_id: StringName) -> void:
-	for part in _parts:
-		part.set_highlight(_highlight if part.id == part_id else null)
-	selected = part_id
-	EventBus.emit(MachineEvents.PartChosen.new(selected))
+	if click_toggles:
+		set_out(part.id, not _out[part.id])
+	select(part.id)

@@ -1,6 +1,7 @@
 ---
 id: tokamak.vessel
 title: Vacuum vessel
+need: One breath of air would cool the plasma and kill it. What keeps the air out?
 asks:
   - What is the steel ring around the plasma?
   - What does the vacuum vessel do?

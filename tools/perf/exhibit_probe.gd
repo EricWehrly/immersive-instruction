@@ -17,6 +17,7 @@ func _ready() -> void:
 	_hall = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(_hall)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	EventBus.emit(MachineEvents.ModeAsked.new(false))
 	await _run()
 	get_tree().quit()
 

@@ -9,6 +9,10 @@ func before_each() -> void:
 	await wait_process_frames(2)
 
 
+func _take_apart() -> void:
+	(_hall.panel.mode_buttons[false] as Button).pressed.emit()
+
+
 func _part(id: StringName) -> MachinePart:
 	for part in _hall.disassembly.parts():
 		if part.id == id:
@@ -16,7 +20,8 @@ func _part(id: StringName) -> MachinePart:
 	return null
 
 
-func test_starts_on_iter_cut_open_with_the_whole_machine_described() -> void:
+func test_taking_apart_starts_on_iter_cut_open_with_the_whole_machine_described() -> void:
+	_take_apart()
 	assert_eq(_hall.variant, &"iter")
 	assert_true(_hall.disassembly.cutaway)
 	assert_true(_hall.panel.cutaway_check.button_pressed)
@@ -24,6 +29,7 @@ func test_starts_on_iter_cut_open_with_the_whole_machine_described() -> void:
 
 
 func test_the_slider_takes_the_machine_apart_and_the_button_puts_it_back() -> void:
+	_take_apart()
 	_hall.panel.spread_slider.value = 0.8
 	assert_almost_eq(_hall.disassembly.spread_asked, 0.8, 0.001)
 	await wait_process_frames(30)
@@ -35,6 +41,7 @@ func test_the_slider_takes_the_machine_apart_and_the_button_puts_it_back() -> vo
 
 
 func test_selecting_a_part_shows_its_text() -> void:
+	_take_apart()
 	_part(&"tokamak.divertor").activate()
 	var entry := KnowledgeEntry.load_entry(&"tokamak.divertor")
 	assert_eq(_hall.panel.part_title.text, entry.title)
