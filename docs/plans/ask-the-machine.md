@@ -56,7 +56,9 @@ language model (llama.cpp), Whisper, and speech with Pocket TTS, Supertonic or K
 - **Licence:** EUPL-1.2. Using it in a project of any licence is allowed; changes to the plugin itself must
   be shared.
 - **The catch:** the prebuilt download includes espeak-ng (GPL-3.0) for Kokoro. Shipping that would put GPL
-  terms on what we distribute. Building it without Kokoro removes the problem, by the project's own README.
+  terms on what we distribute. Kokoro runs without it (see Voice, below), so what is left to settle is how: a
+  build of the plugin that takes ready-made pronunciations, or Kokoro's ONNX file through a small runtime of
+  its own.
 - **Not covered:** Phonon, Ming, Qwen3-TTS and VoxCPM2. Picking one of those means a second runtime, for
   speech only.
 - **Browser:** no web build listed, so the browser route would be Transformers.js, later.
@@ -67,10 +69,12 @@ Fallback: `llama-server` (MIT) as a separate program the game starts and talks t
 
 - **In:** Whisper (MIT), `base.en` or `small.en` to start; `large-v3-turbo` if accents or jargon need it.
   Hold a key to talk; in the headset, hold a button. No always-on listening.
-- **Out:** the pick from [research/text-to-speech.md](../research/text-to-speech.md). Speech starts on the
+- **Out:** Kokoro 82M, your pick by ear ([what was compared, and how it runs here](../research/text-to-speech.md)). Speech starts on the
   first finished sentence, so the wait is one sentence, not the whole answer.
 - **Target:** first sound within 1.5 s of letting go of the key *(assumed)*.
-- **Words it will say wrong:** tokamak, Nb₃Sn, REBCO, 8.33 T. Each entry carries a `say` form where needed.
+- **Words it cannot know:** tokamak, ITER, divertor and the like get a hand-written pronunciation. Kokoro's own
+  dictionary covers the rest: all 1,013 words of today's tokamak entries, with only two more added by hand.
+  So espeak-ng, the GPL part, is not needed.
 
 ## Milestones
 
@@ -79,12 +83,12 @@ Fallback: `llama-server` (MIT) as a separate program the game starts and talks t
 | `knowledge-base` | Entry format, about 40 tokamak entries with sources, search, the test questions | nothing |
 | `ask-typed` | The question box, the gap rules, the gap log, the smallest passing model | your OK to download models |
 | `ask-spoken` | Whisper in | `ask-typed` |
-| `answer-spoken` | The chosen voice out | your pick of voice |
+| `answer-spoken` | Kokoro reads the answer out | `ask-typed`; your pick among its voices |
 | `show-me` | The answer pulls out and lights the part it is about | `ask-typed`, `take-apart` |
 
 ## Open questions
 
-1. **Which voice?** See the options. Default if you have no favourite: Phonon 31M, because it leaves the GPU
-   to the picture.
+1. **Which of Kokoro's voices?** Five are recorded reading our own lines. Default: Heart, which its maker
+   grades best.
 2. **When it does not know, may it answer from the model's own memory, marked as unchecked?** Default: no,
    as you asked: admit it and log it.

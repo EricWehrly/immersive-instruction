@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 func step(delta: float) -> void:
 	var captions := PackedStringArray()
 	for working in _workings:
-		var wanted := working.part_id in _asked and _is_home(working.part_id)
+		var wanted := working.part_id in _asked and _is_home(working.part_id) and working.needs.all(_is_home)
 		if wanted:
 			captions.append(working.caption)
 		var target := 1.0 if wanted else 0.0

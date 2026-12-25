@@ -1,6 +1,7 @@
 ---
 id: tokamak.blanket
 title: Blanket and wall tiles
+need: Magnets cannot hold neutrons, which carry energy out as heat. What stops them?
 asks:
   - What are the blocks lining the wall?
   - What does the blanket do?

@@ -60,12 +60,13 @@ out; those fade and stop taking clicks until it is back.
 |---|---|---|
 | `tokamak-scene` | Hall, ITER, plasma, slider, click a part, three variants | You can take it apart and swap designs; tests and frame time recorded |
 | `lhc-dipole` | The second exhibit on the same parts | No change needed in `machine/` |
-| `how-it-works` | Layers: field lines, coil currents, a particle's path, the pulse from start to finish | Each layer answers one written question |
+| [`build-walk-run`](build-walk-run.md) | Build it from the plasma out; walk in it, with a person for scale; parts that work, with pause | See its plan |
+| [`follow-the-power`](follow-the-power.md) | A wall socket traced back to the plasma, the power plant, other energy sources, one design turned into another, sound cues | See its plan |
 | `machine-detail` | Ports, bolts, cooling pipes, supports, modelled in Blender per part | Side-by-side pictures for you to pick from |
 | `headset` | OpenXR, hands grab and pull parts, a panel you can read in there | 90 fps held in the Pico 4 with the ITER variant fully apart |
 
-`tokamak-scene` first, `lhc-dipole` second because it tests the structure while it is still cheap to
-change. `headset` can start any time after `tokamak-scene`.
+`tokamak-scene` is done. `build-walk-run` and `follow-the-power` came next because you asked for them (2026-12-25);
+`lhc-dipole` follows, to test the structure while it is still cheap to change. `headset` can start any time after `tokamak-scene`.
 
 ## Frame time
 
@@ -90,8 +91,6 @@ times as many pixels, once per eye.
 
 - **Small flaws in the picture**: slight shadow banding inside the outer shell close up, and a faint vertical
   line on the closed shell near the cutaway's edge.
-- **A size cue.** Every design is framed to fill the view, so SPARC looks as big as ITER. A 1.8 m figure on
-  the floor would fix it. Goes with `machine-detail`, or earlier if you miss it.
 - **Exported builds** need an export filter for the knowledge `.md` files, which Godot leaves out.
 - **Drawn from proportion, not from a source** (marked `estimated` in the spec): ITER's coil outline, wall and
   shell thicknesses, ring positions and cryostat; most of SPARC's build beyond its plasma, field and coil

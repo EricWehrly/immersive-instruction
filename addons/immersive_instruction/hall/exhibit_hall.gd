@@ -12,13 +12,18 @@ const START_PITCH_DEG := 22.0
 const FRAME_MARGIN := 1.05
 const FRAME_RATE := 4.0
 const FLOOR_RADIUS := 600.0
+## The floor is a thin disc and its node sits this far under its top.
+const FLOOR_HALF_THICKNESS := 0.005
 const ZOOM_LIMITS := Vector2(0.1, 2.5)
 
 @export var start_variant: StringName = &"iter"
 
 var viewer: InteractiveViewer
 var disassembly: MachineDisassembly
+var assembly: MachineAssembly
 var panel: ExhibitPanel
+var visit: MachineVisit
+var figure: ScaleFigure
 var variant: StringName
 var machine: Node3D
 var resolution: DynamicResolutionController
@@ -37,16 +42,26 @@ var _height_ease := MotionEase.new()
 var _zoom := 1.0
 var _set_distance := 10.0
 var _snap_frame := true
+var _boxes_stale := false
+## The underside of the whole machine, so that the floor does not rise while parts are missing.
+var _base_height := 0.0
+var _floor_ease := MotionEase.new()
+var _floor_outside := 0.0
+var _on_foot := false
 
 
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.VariantAsked, _on_variant_asked)
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
+	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.VariantAsked, _on_variant_asked)
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
+	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
 func _ready() -> void:
@@ -64,6 +79,13 @@ func _ready() -> void:
 	highlight.shader = HIGHLIGHT
 	disassembly = MachineDisassembly.new(highlight)
 	add_child(disassembly)
+	assembly = MachineAssembly.new(disassembly)
+	add_child(assembly)
+	visit = MachineVisit.new(disassembly)
+	add_child(visit)
+	figure = ScaleFigure.new()
+	# The floor moves, and the figure stands on it.
+	_floor.add_child(figure)
 	panel = ExhibitPanel.new()
 	add_child(panel)
 	add_child(MachineClock.new())
@@ -76,6 +98,7 @@ func _ready() -> void:
 
 
 func show_variant(wanted: StringName) -> void:
+	visit.end()
 	if machine != null:
 		viewer.subject_anchor.remove_child(machine)
 		machine.queue_free()
@@ -89,6 +112,12 @@ func show_variant(wanted: StringName) -> void:
 	EventBus.emit(MachineEvents.ExhibitShown.new(variant, spec.title, spec.key_numbers()))
 	disassembly.set_machine(parts, true)
 	workings.set_machine(TokamakWorkings.build(spec), disassembly)
+	var whole := _merged(disassembly.boxes())
+	_base_height = whole.position.y
+	var radius := maxf(maxf(-whole.position.x, whole.end.x), maxf(-whole.position.z, whole.end.z))
+	visit.set_machine(spec, _floor_under(_base_height, whole.size.y), radius)
+	figure.stand_by(radius)
+	assembly.set_machine(TokamakBuilder.BUILD_ORDER)
 	_show_working(disassembly.selected)
 	_zoom = 1.0
 	_snap_frame = true
@@ -99,11 +128,10 @@ func show_variant(wanted: StringName) -> void:
 func frame(delta: float) -> void:
 	var rig := viewer.camera_rig
 	var camera := viewer.camera
-	if _snap_frame or not disassembly.is_settled():
+	if _snap_frame or _boxes_stale or not disassembly.is_settled():
 		_boxes = disassembly.boxes()
-		_bounds = _boxes[0]
-		for box in _boxes:
-			_bounds = _bounds.merge(box)
+		_bounds = _merged(_boxes)
+		_boxes_stale = false
 	var window := get_viewport().get_visible_rect().size
 	var aspect := maxf(window.x - ExhibitPanel.WIDTH, 1.0) / maxf(window.y, 1.0)
 	var height := _bounds.get_center().y
@@ -122,15 +150,32 @@ func frame(delta: float) -> void:
 	_set_distance = minf(_fit_distance * _zoom, OrbitCameraDragInput.MAX_FOLLOW_DISTANCE)
 	rig.follow_distance = _set_distance
 	rig.orbit_height = _fit_height
+	var floor_height := _floor_under(minf(_base_height, _bounds.position.y), _bounds.size.y)
 	if _snap_frame:
 		rig.snap_to_target()
-		_snap_frame = false
+	# A part that appears waiting below the machine would otherwise drop the floor in one frame.
+	if _snap_frame or not assembly.building:
+		_floor_ease.reset()
+	else:
+		floor_height = _floor_ease.toward(_floor.position.y, floor_height, FRAME_RATE, delta)
+	_floor.position.y = floor_height
+	_snap_frame = false
 	camera.near = maxf(_set_distance * 0.01, 0.05)
 	camera.h_offset = _set_distance * tan(deg_to_rad(camera.fov) * 0.5) * ExhibitPanel.WIDTH / maxf(window.y, 1.0)
-	_floor.position.y = _bounds.position.y - maxf(_bounds.size.y * 0.004, 0.02)
 	_key.directional_shadow_max_distance = _set_distance + _bounds.size.length()
 	_rim.rotation = Vector3(deg_to_rad(-18.0), rig.yaw + PI - 0.7, 0.0)
 	_fill.rotation = Vector3(deg_to_rad(-10.0), rig.yaw + 0.5, 0.0)
+
+
+static func _floor_under(underside: float, height: float) -> float:
+	return underside - maxf(height * 0.004, 0.02)
+
+
+static func _merged(boxes: Array[AABB]) -> AABB:
+	var out := boxes[0]
+	for box in boxes:
+		out = out.merge(box)
+	return out
 
 
 # One box round everything would mostly hold air: what goes out sideways stays low, what goes up stays narrow.
@@ -147,7 +192,8 @@ func _distance_for(height: float, pitch: float, aspect: float) -> float:
 
 
 func _process(delta: float) -> void:
-	frame(delta)
+	if not _on_foot:
+		frame(delta)
 
 
 func _on_variant_asked(event: MachineEvents.VariantAsked) -> void:
@@ -163,6 +209,26 @@ func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
 func _show_working(part_id: StringName) -> void:
 	if workings != null:
 		workings.show_for([part_id if part_id != &"" else &"tokamak.plasma"])
+
+
+func _on_assembly_changed(_event: MachineEvents.AssemblyChanged) -> void:
+	_boxes_stale = true
+
+
+# On foot the walker has the view: the outside camera and its rig are left as they were.
+func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:
+	if event.on_foot == _on_foot:
+		return
+	_on_foot = event.on_foot
+	viewer.set_process_unhandled_input(not _on_foot)
+	if _on_foot:
+		_floor_outside = _floor.position.y
+		_floor.position.y = visit.floor_height - FLOOR_HALF_THICKNESS
+		_key.directional_shadow_max_distance = maxf(_bounds.size.length(), 20.0)
+	else:
+		_floor.position.y = _floor_outside
+		_boxes_stale = true
+		viewer.camera.make_current()
 
 
 func _build_room() -> void:
@@ -204,7 +270,7 @@ func _build_room() -> void:
 	var plane := CylinderMesh.new()
 	plane.top_radius = FLOOR_RADIUS
 	plane.bottom_radius = FLOOR_RADIUS
-	plane.height = 0.01
+	plane.height = FLOOR_HALF_THICKNESS * 2.0
 	plane.radial_segments = 64
 	plane.rings = 0
 	plane.cap_bottom = false

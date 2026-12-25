@@ -139,6 +139,7 @@ func _plasma_box() -> AABB:
 func _plasma() -> PartWorking:
 	var working := PartWorking.make(&"tokamak.plasma",
 			"charged particles spiral along the twisted field lines, ions one way and electrons the other.")
+	working.needs = [&"tokamak.magnets.toroidal"]
 	var random := RandomNumberGenerator.new()
 	random.seed = SEED
 	var major := _spec.num("major_radius")

@@ -2,6 +2,9 @@ class_name MachineEvents
 extends RefCounted
 ## The EventBus events between a machine exhibit and whatever drives or shows it.
 
+## Where a visitor on foot can be put.
+enum Place { HALL, MAGNETS, CHAMBER }
+
 
 ## Asked for: how far apart the whole machine should be, 0 to 1.
 class SpreadAsked extends RefCounted:
@@ -53,6 +56,39 @@ class WorkingsChanged extends RefCounted:
 		captions = value
 
 
+## Asked for: build the machine up one part at a time, or (false) take the whole one apart.
+class ModeAsked extends RefCounted:
+	var building: bool
+
+	func _init(value: bool) -> void:
+		building = value
+
+
+## Asked for, while building: put in the part that waits.
+class NextStepAsked extends RefCounted:
+	pass
+
+
+## Asked for, while building: take the last part out again.
+class StepBackAsked extends RefCounted:
+	pass
+
+
+## Happened: the mode or what is built changed. `step` of `total` parts are in; `waiting` is the part that
+## comes next, empty when the machine is complete or not being built.
+class AssemblyChanged extends RefCounted:
+	var building: bool
+	var step: int
+	var total: int
+	var waiting: StringName
+
+	func _init(is_building: bool, parts_in: int, of_parts: int, next_part: StringName) -> void:
+		building = is_building
+		step = parts_in
+		total = of_parts
+		waiting = next_part
+
+
 ## Happened: the asked spread or the cutaway changed.
 class DisassemblyChanged extends RefCounted:
 	var spread: float
@@ -81,3 +117,26 @@ class ExhibitShown extends RefCounted:
 		variant = shown
 		title = shown_as
 		numbers = rows
+
+
+## Asked for: walk, starting at (or moving to) a place.
+class VisitAsked extends RefCounted:
+	var place: Place
+
+	func _init(value: Place) -> void:
+		place = value
+
+
+## Asked for: stop walking and look from outside again.
+class VisitEndAsked extends RefCounted:
+	pass
+
+
+## Happened: the visitor got on their feet, moved to another place or left.
+class VisitChanged extends RefCounted:
+	var on_foot: bool
+	var place: Place
+
+	func _init(walking: bool, at: Place) -> void:
+		on_foot = walking
+		place = at

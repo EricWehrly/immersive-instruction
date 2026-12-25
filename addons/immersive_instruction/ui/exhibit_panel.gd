@@ -1,7 +1,7 @@
 class_name ExhibitPanel
 extends CanvasLayer
-## The side panel: design, take-apart controls, the current design's numbers and the selected part's
-## text. It only raises MachineEvents and shows what MachineEvents report.
+## The side panel: mode and design, the build steps or the take-apart controls with the design's numbers,
+## and the selected part's text. It only raises MachineEvents and shows what MachineEvents report.
 
 const WIDTH := 440.0
 const COLORS := {
@@ -16,10 +16,17 @@ const COLORS := {
 	"disabled": Color(0.4, 0.43, 0.48),
 }
 const VARIANT_LABELS := {&"iter": "ITER", &"sparc": "SPARC", &"spherical": "Spherical"}
+## Keyed by MachineEvents.ModeAsked.building.
+const MODE_LABELS := {true: "Build it", false: "Take it apart"}
 ## Shown while nothing is selected.
 const WHOLE_MACHINE := &"tokamak"
 
+var mode_buttons: Dictionary = {}
 var variant_buttons: Dictionary = {}
+var progress_label := Label.new()
+var need_label := Label.new()
+var step_button := Button.new()
+var back_button := Button.new()
 var spread_slider := HSlider.new()
 var put_back_button := Button.new()
 var cutaway_check := CheckButton.new()
@@ -27,20 +34,32 @@ var title_label := Label.new()
 var part_title := Label.new()
 var part_text := Label.new()
 var numbers := GridContainer.new()
+var walk_button := Button.new()
+var visit_block := VisitBlock.new()
+
+var _frame := PanelContainer.new()
 
 var _part_scroll := ScrollContainer.new()
+var _build_box := VBoxContainer.new()
+var _numbers_rule := HSeparator.new()
+var _hint := Label.new()
+var _complete := false
 
 
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.ExhibitShown, _on_exhibit_shown)
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.subscribe(MachineEvents.DisassemblyChanged, _on_disassembly_changed)
+	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
+	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.ExhibitShown, _on_exhibit_shown)
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.unsubscribe(MachineEvents.DisassemblyChanged, _on_disassembly_changed)
+	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
+	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
 func _ready() -> void:
@@ -49,41 +68,51 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
-	var frame := PanelContainer.new()
-	frame.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	frame.offset_left = -WIDTH
+	root.add_child(visit_block)
+	_frame.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_frame.offset_left = -WIDTH
 	# Without this the wheel falls through the panel and zooms the camera.
-	frame.mouse_force_pass_scroll_events = false
-	root.add_child(frame)
+	_frame.mouse_force_pass_scroll_events = false
+	root.add_child(_frame)
 	var margin := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
-	frame.add_child(margin)
+	_frame.add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
 
+	column.add_child(_choices(MODE_LABELS, mode_buttons, _ask_mode))
 	_heading(title_label, 26)
 	column.add_child(title_label)
+	column.add_child(_choices(VARIANT_LABELS, variant_buttons, _ask_variant))
+	walk_button.text = "Walk"
+	walk_button.focus_mode = Control.FOCUS_NONE
+	walk_button.pressed.connect(_ask_walk)
+	column.add_child(walk_button)
 
-	var designs := HBoxContainer.new()
-	var group := ButtonGroup.new()
-	for variant: StringName in TokamakSpec.VARIANTS:
-		var button := Button.new()
-		button.text = VARIANT_LABELS[variant]
-		button.toggle_mode = true
-		button.button_group = group
-		button.focus_mode = Control.FOCUS_NONE
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(_ask_variant.bind(variant))
-		variant_buttons[variant] = button
-		designs.add_child(button)
-	column.add_child(designs)
+	_build_box.add_theme_constant_override("separation", 8)
+	column.add_child(_build_box)
+	progress_label.theme_type_variation = UiBaseTheme.NOTE
+	_build_box.add_child(progress_label)
+	need_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	need_label.add_theme_font_size_override("font_size", 20)
+	need_label.add_theme_color_override("font_color", COLORS["accent"])
+	_build_box.add_child(need_label)
+	step_button.focus_mode = Control.FOCUS_NONE
+	step_button.pressed.connect(_ask_step)
+	_build_box.add_child(step_button)
+	back_button.text = "Back"
+	back_button.focus_mode = Control.FOCUS_NONE
+	back_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	back_button.pressed.connect(_ask_step_back)
+	_build_box.add_child(back_button)
+	var story := Label.new()
+	story.text = "This order tells the story. A real tokamak goes together differently."
+	story.theme_type_variation = UiBaseTheme.NOTE
+	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_build_box.add_child(story)
 
-	var label := Label.new()
-	label.text = "Take it apart"
-	label.theme_type_variation = UiBaseTheme.NOTE
-	column.add_child(label)
 	spread_slider.max_value = 1.0
 	spread_slider.step = 0.001
 	spread_slider.focus_mode = Control.FOCUS_NONE
@@ -106,7 +135,7 @@ func _ready() -> void:
 	column.add_child(actions)
 	column.add_child(MachineRunControl.new())
 
-	column.add_child(HSeparator.new())
+	column.add_child(_numbers_rule)
 	numbers.columns = 2
 	numbers.add_theme_constant_override("h_separation", 18)
 	column.add_child(numbers)
@@ -121,17 +150,61 @@ func _ready() -> void:
 	part_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	part_text.add_theme_font_size_override("font_size", 16)
 	_part_scroll.add_child(part_text)
-	var hint := Label.new()
-	hint.text = "Click a part to pull it out. Drag to look round, scroll to zoom."
-	hint.theme_type_variation = UiBaseTheme.NOTE
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(hint)
+	_hint.theme_type_variation = UiBaseTheme.NOTE
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_hint)
+
+
+# A row of buttons of which one is down, one for each key of `labels`, kept in `into`.
+func _choices(labels: Dictionary, into: Dictionary, ask: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var group := ButtonGroup.new()
+	for key: Variant in labels:
+		var button := Button.new()
+		button.text = labels[key]
+		button.toggle_mode = true
+		button.button_group = group
+		button.focus_mode = Control.FOCUS_NONE
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(ask.bind(key))
+		into[key] = button
+		row.add_child(button)
+	return row
+
+
+# set_pressed_no_signal does not release the rest of a ButtonGroup.
+func _show_choice(buttons: Dictionary, chosen: Variant) -> void:
+	for key: Variant in buttons:
+		buttons[key].set_pressed_no_signal(key == chosen)
 
 
 func _heading(label: Label, size: int) -> void:
 	label.theme_type_variation = UiThemeBuilder.HEADING
 	label.add_theme_font_size_override("font_size", size)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _ask_mode(building: bool) -> void:
+	EventBus.emit(MachineEvents.ModeAsked.new(building))
+
+
+func _ask_walk() -> void:
+	EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place.HALL))
+
+
+func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:
+	_frame.visible = not event.on_foot
+
+
+func _ask_step() -> void:
+	if _complete:
+		_ask_mode(false)
+	else:
+		EventBus.emit(MachineEvents.NextStepAsked.new())
+
+
+func _ask_step_back() -> void:
+	EventBus.emit(MachineEvents.StepBackAsked.new())
 
 
 func _ask_variant(variant: StringName) -> void:
@@ -152,9 +225,7 @@ func _ask_cutaway(on: bool) -> void:
 
 func _on_exhibit_shown(event: MachineEvents.ExhibitShown) -> void:
 	title_label.text = event.title
-	# set_pressed_no_signal does not release the rest of a ButtonGroup.
-	for variant: StringName in variant_buttons:
-		variant_buttons[variant].set_pressed_no_signal(variant == event.variant)
+	_show_choice(variant_buttons, event.variant)
 	for child in numbers.get_children():
 		numbers.remove_child(child)
 		child.queue_free()
@@ -167,6 +238,31 @@ func _on_exhibit_shown(event: MachineEvents.ExhibitShown) -> void:
 		var value := Label.new()
 		value.text = row["value"] + ("  (estimated)" if row["estimated"] else "")
 		numbers.add_child(value)
+
+
+func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
+	_show_choice(mode_buttons, event.building)
+	_build_box.visible = event.building
+	for control: Control in [spread_slider, put_back_button, _numbers_rule, numbers]:
+		control.visible = not event.building
+	_hint.text = ("Click the waiting part to put it in." if event.building else "Click a part to pull it out.") \
+			+ " Drag to look round, scroll to zoom."
+	_complete = event.waiting == &""
+	progress_label.text = "%d of %d parts in" % [event.step, event.total]
+	back_button.disabled = event.step <= 1
+	if not event.building:
+		return
+	if _complete:
+		need_label.text = "The machine is complete."
+		step_button.text = MODE_LABELS[false]
+		_hint.text = "Drag to look round, scroll to zoom."
+		return
+	var next := KnowledgeEntry.load_entry(event.waiting)
+	need_label.text = next.need
+	# With one part in there is no problem yet to have solved: its own line opens the story.
+	if event.step == 1:
+		need_label.text = "%s\n\n%s" % [KnowledgeEntry.load_entry(&"tokamak.plasma").need, next.need]
+	step_button.text = "Put in the %s" % next.title.to_lower()
 
 
 func _on_part_chosen(event: MachineEvents.PartChosen) -> void:

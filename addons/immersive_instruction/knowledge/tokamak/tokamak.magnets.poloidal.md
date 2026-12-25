@@ -1,6 +1,7 @@
 ---
 id: tokamak.magnets.poloidal
 title: Poloidal field coils
+need: The ring of plasma wants to swell outward and drift. What keeps it in place and in shape?
 asks:
   - What are the horizontal rings for?
   - What do the poloidal field coils do?

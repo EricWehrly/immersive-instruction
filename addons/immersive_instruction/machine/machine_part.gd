@@ -11,6 +11,8 @@ const GHOST_CLEAR := 0.88
 var travel := Vector3.ZERO
 ## The parts this one goes through on its way out, while they are still home.
 var passes_through: Array[StringName] = []
+## False while the part is not part of the machine yet: unseen, unclickable and out of the framing.
+var present := true
 
 var _ghost := 0.0
 var _cut_meshes: Array[MeshInstance3D] = []
@@ -88,7 +90,17 @@ func set_ghost(amount: float) -> void:
 		mesh.transparency = amount * GHOST_CLEAR
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if amount > 0.5 \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	collision_layer = 0 if amount > 0.0 else 1
+	_update_collision()
+
+
+func set_present(on: bool) -> void:
+	present = on
+	visible = on
+	_update_collision()
+
+
+func _update_collision() -> void:
+	collision_layer = 1 if present and _ghost == 0.0 else 0
 	for piece in pieces():
 		piece.collision_layer = collision_layer
 

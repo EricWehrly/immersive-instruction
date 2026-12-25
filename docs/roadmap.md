@@ -9,11 +9,15 @@ Design: [gdd.md](gdd.md). Choices: [decisions.md](decisions.md).
 
 ## Next, in order
 
-1. `tokamak-scene` (take-apart): playable, about 1.5 ms a frame on the 3080; waiting for you to try it
-2. `knowledge-base` (ask-the-machine): needs nothing from outside
-3. `lhc-dipole` (take-apart)
-4. `ask-typed` (ask-the-machine): needs a yes to downloading small models
-5. `headset` (take-apart), then `ask-spoken` and `answer-spoken`
+1. `tokamak-scene` (take-apart): done, and liked
+2. [`build-walk-run`](plans/build-walk-run.md) (take-apart): put it together from the plasma out, walk in it at
+   life size, watch it run
+3. [`follow-the-power`](plans/follow-the-power.md) (take-apart): from a wall socket back to the plasma, the power
+   plant around the machine, other energy sources on the same monitor, one design turned into another
+4. `knowledge-base` (ask-the-machine): needs nothing from outside
+5. `lhc-dipole` (take-apart)
+6. `ask-typed` (ask-the-machine): needs a yes to downloading a small language model
+7. `headset` (take-apart), then `ask-spoken` and `answer-spoken` (Kokoro)
 
 ## First playable: `tokamak-scene`
 

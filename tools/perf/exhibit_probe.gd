@@ -18,6 +18,7 @@ func _ready() -> void:
 	_hall = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(_hall)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	EventBus.emit(MachineEvents.ModeAsked.new(false))
 	await _run()
 	get_tree().quit()
 
@@ -44,6 +45,19 @@ func _run() -> void:
 			while not _hall.disassembly.is_settled():
 				await get_tree().process_frame
 			await _measure(variant, state)
+		if variant == &"iter":
+			await _measure_on_foot()
+
+
+# Standing in the chamber, turning on the spot.
+func _measure_on_foot() -> void:
+	EventBus.emit(MachineEvents.PutBackAsked.new())
+	EventBus.emit(MachineEvents.CutawayAsked.new(true))
+	EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place.CHAMBER))
+	print("EXHIBIT_PERF: iter solids built in %.1f ms" % _hall.visit.solids_msec)
+	await get_tree().create_timer(SETTLE_SECONDS).timeout
+	await _measure(&"iter", "on_foot_chamber")
+	EventBus.emit(MachineEvents.VisitEndAsked.new())
 
 
 func _measure(variant: StringName, state: String) -> void:
@@ -61,6 +75,8 @@ func _measure(variant: StringName, state: String) -> void:
 	var last := start
 	while last - start < SECONDS * 1000000.0:
 		rig.yaw = from + TAU * (last - start) / (SECONDS * 1000000.0)
+		if _hall.visit.on_foot:
+			_hall.visit.walker.face(Vector3.FORWARD.rotated(Vector3.UP, rig.yaw))
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		frames.append((now - last) / 1000.0)

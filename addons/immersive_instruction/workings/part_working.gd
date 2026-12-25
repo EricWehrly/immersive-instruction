@@ -4,6 +4,8 @@ extends Node3D
 
 var part_id: StringName
 var caption: String
+## Parts that must be in place too, or there is nothing for this one to do.
+var needs: Array[StringName] = []
 ## 0 not drawn, 1 fully drawn.
 var strength := 1.0
 

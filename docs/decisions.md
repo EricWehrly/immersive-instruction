@@ -16,3 +16,18 @@ Newest last. "By default" means Claude chose it and you can overturn it.
 | 2026-12-24 | Whatever a picked part has to pass through fades to a ghost and lets clicks through | default | Otherwise the part sticks half out of a solid wall |
 | 2026-12-24 | ITER is drawn with 432 wall blocks, not 440 | default | Equal blocks in nine equal sectors; the real eight extras fit round ports, which come with `machine-detail` |
 | 2026-12-24 | Each design is framed to fill the view | default | SPARC at ITER's distance would be a speck. The cost: they look the same size until there is a size cue |
+| 2026-12-25 | It opens in a mode where you put the machine together, starting from the plasma | you | You learn each piece as you need it |
+| 2026-12-25 | You can walk around inside at life size; a flat figure of a person gives the scale otherwise | you | The machine was life size already, but nothing showed it |
+| 2026-12-25 | Working parts are animated, and pause and resume | you | |
+| 2026-12-25 | The voice is Kokoro. One model downloaded, not four | you | Best to your ear. Quality first, then speed, then size, but no big cost for a small gain |
+| 2026-12-25 | The build order follows the story (plasma, magnets, vessel, blanket, divertor, cryostat), not real assembly | default | Each part answers the problem the last one leaves |
+| 2026-12-25 | The scale figure is the pair from NASA's Pioneer plaque, filled in | default | Public domain, known everywhere, and the plaque itself says the woman is 1.68 m |
+| 2026-12-25 | A working is shown for one part at a time, the chosen one | default | All at once is a tangle |
+| 2026-12-25 | Trace the power back from a wall socket with a joule monitor; other sources on the same monitor, fission included | you | |
+| 2026-12-25 | One design turns into another part by part, as far as a fission reactor | you | |
+| 2026-12-25 | The power plant around the reactor is built, but does not come apart, and the reactor can still be seen alone | you | |
+| 2026-12-25 | Sound cues are named and wired now, silent until there are sounds | you | |
+| 2026-12-25 | It opens at the socket; Build it starts where the trace ends | default | The trace gives the plasma its reason |
+| 2026-12-25 | Anything past the machine's wall is labelled as what a power plant would add | default | No tokamak has ever made electricity |
+| 2026-12-25 | ITER and the spherical design are drawn at matched size while one turns into the other | default | They differ five times in size, so swapped parts would be specks |
+| 2026-12-25 | The voice runs on the graphics card | default | First words in 0.2 s against 3 s on the CPU, for 1 GB of its memory. To be measured again with a headset |

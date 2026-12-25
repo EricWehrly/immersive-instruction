@@ -31,6 +31,18 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	if variant != hall.variant:
 		EventBus.emit(MachineEvents.VariantAsked.new(variant))
 	var state := shot.get_slice("_", 1)
+	# <design>_figure is the opening view; <design>_walk_<place> stands there.
+	if state == "figure":
+		return
+	if state == "walk":
+		var place: String = shot.get_slice("_", 2).to_upper()
+		EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place[place]))
+		return
+	if state == "build":
+		for i in int(shot.get_slice("_", 2)) - 1:
+			EventBus.emit(MachineEvents.NextStepAsked.new())
+		return
+	EventBus.emit(MachineEvents.ModeAsked.new(false))
 	if state.begins_with("run-"):
 		_show_working(hall, StringName("tokamak." + state.trim_prefix("run-")))
 		if shot.ends_with("_whole"):

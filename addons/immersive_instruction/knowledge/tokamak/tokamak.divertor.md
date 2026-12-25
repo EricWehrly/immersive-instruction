@@ -1,6 +1,7 @@
 ---
 id: tokamak.divertor
 title: Divertor
+need: Helium ash and bits of wall build up and smother the plasma. Where do they go?
 asks:
   - What is at the bottom of the machine?
   - What does the divertor do?

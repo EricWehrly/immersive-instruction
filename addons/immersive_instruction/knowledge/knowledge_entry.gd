@@ -1,12 +1,14 @@
 class_name KnowledgeEntry
 extends RefCounted
-## One markdown file about one part: frontmatter (id, title, asks, sources), then plain paragraphs.
+## One markdown file about one part: frontmatter (id, title, need, asks, sources), then plain paragraphs.
 ## The file for `tokamak.magnets.solenoid` is knowledge/tokamak/tokamak.magnets.solenoid.md.
 
 const ROOT := "res://addons/immersive_instruction/knowledge"
 
 var id: StringName
 var title: String
+## The problem that calls for this part, asked before it is put in. One line.
+var need: String
 var asks: PackedStringArray = []
 var sources: PackedStringArray = []
 var text: String
@@ -48,6 +50,8 @@ static func parse(source: String) -> KnowledgeEntry:
 				entry.id = StringName(value)
 			elif list == "title":
 				entry.title = value
+			elif list == "need":
+				entry.need = value
 	var paragraphs := PackedStringArray()
 	var current := PackedStringArray()
 	for i in range(body_from, lines.size() + 1):

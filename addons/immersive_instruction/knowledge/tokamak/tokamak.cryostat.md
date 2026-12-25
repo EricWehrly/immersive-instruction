@@ -1,6 +1,7 @@
 ---
 id: tokamak.cryostat
 title: Cryostat
+need: The big magnets only work a few degrees above absolute zero. What keeps them that cold?
 asks:
   - What is the big outer tank?
   - What does the cryostat do?

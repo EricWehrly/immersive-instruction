@@ -10,6 +10,8 @@ func _scene() -> void:
 	_hall = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(_hall)
 	await wait_process_frames(2)
+	EventBus.emit(MachineEvents.ModeAsked.new(false))
+	_settle()
 
 
 func _part(id: StringName) -> MachinePart:
@@ -34,9 +36,10 @@ func _drawn() -> Array[StringName]:
 	return out
 
 
-# Whole fade, without waiting for frames.
+# Every move and fade to its end, without waiting for frames.
 func _settle() -> void:
 	for i in 200:
+		_hall.disassembly.step(0.02)
 		_hall.workings.step(0.02)
 
 
@@ -169,17 +172,41 @@ func test_a_part_is_drawn_working_only_while_it_is_home() -> void:
 	await _scene()
 	var coils := _part(&"tokamak.magnets.toroidal")
 	coils.activate()
-	for i in 120:
-		_hall.disassembly.step(0.02)
 	_settle()
 	assert_eq(_drawn(), [] as Array[StringName], "pulled out")
 	assert_false(_caption().visible)
 	coils.activate()
-	for i in 200:
-		_hall.disassembly.step(0.02)
 	_settle()
 	assert_eq(_drawn(), [&"tokamak.magnets.toroidal"] as Array[StringName])
 	assert_eq(_caption().text, "Drawing: current runs round each coil.")
+
+
+func test_building_draws_particles_only_once_a_magnet_holds_them() -> void:
+	await _scene()
+	EventBus.emit(MachineEvents.ModeAsked.new(true))
+	_hall.workings.show_for([&"tokamak.plasma"] as Array[StringName])
+	_settle()
+	assert_eq(_drawn(), [] as Array[StringName], "the plasma alone")
+	while _hall.assembly.waiting() != &"tokamak.magnets.toroidal":
+		EventBus.emit(MachineEvents.NextStepAsked.new())
+	EventBus.emit(MachineEvents.NextStepAsked.new())
+	_settle()
+	assert_eq(_drawn(), [&"tokamak.magnets.toroidal"] as Array[StringName], "the part just seated")
+	_hall.workings.show_for([&"tokamak.plasma"] as Array[StringName])
+	_settle()
+	assert_eq(_drawn(), [&"tokamak.plasma"] as Array[StringName])
+
+
+func test_the_space_bar_pauses_on_foot() -> void:
+	await _scene()
+	EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place.HALL))
+	await wait_process_frames(2)
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	_hall.get_viewport().push_input(space)
+	assert_string_starts_with(_control().run_button.text, "Run")
+	EventBus.emit(MachineEvents.VisitEndAsked.new())
 
 
 func test_the_vessel_has_nothing_to_draw() -> void:
