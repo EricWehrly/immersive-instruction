@@ -24,6 +24,7 @@ static func pwr() -> FissionSpec:
 		"drive_housing_top": 7.4,
 		"shield_inner_radius": 3.0, "shield_wall": 1.5,
 		"containment_wall": 0.25, "containment_floor": -7.8, "containment_rim": 30.0, "containment_dome": 11.0,
+		"coolant_pipe_radius": 0.55, "coolant_hot_height": -2.5, "coolant_cold_height": -5.4,
 	})
 	return spec
 

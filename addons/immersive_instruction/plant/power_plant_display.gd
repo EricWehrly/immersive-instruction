@@ -43,10 +43,10 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.SourceAsked, _on_source_asked)
 
 
-## `radius` and `floor_height` are the whole, assembled machine's; its pipes end at `wall_radius`. Safe on a
+## `radius` and `floor_height` are the whole, assembled machine's; its pipes end at `ports`. Safe on a
 ## worker thread.
-func build_plant(radius: float, wall_radius: float, floor_height: float) -> PowerPlant:
-	return PowerPlantBuilder.build(spec, radius, floor_height, _finishes, wall_radius)
+func build_plant(radius: float, ports: CoolantPorts, floor_height: float) -> PowerPlant:
+	return PowerPlantBuilder.build(spec, radius, floor_height, ports, _finishes)
 
 
 ## The monitor starts on what this design would put out.

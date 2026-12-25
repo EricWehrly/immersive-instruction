@@ -13,7 +13,8 @@ func _init() -> void:
 	_add(SST800_URL, {"turbine_length": 20.0, "turbine_width": 8.5, "turbine_height": 6.0})
 	_add(TokamakSpec.ESTIMATED, {
 		"steam_generator_height": 20.0, "steam_generator_radius": 2.2, "steam_drum_radius": 2.7,
-		"coolant_pipe_radius": 0.55, "steam_pipe_radius": 0.6, "cable_radius": 0.12,
+		"steam_pipe_radius": 0.6, "cable_radius": 0.12,
+		# Above the floor, from the reactor room's wall to the steam generators.
 		"coolant_hot_height": 5.5, "coolant_cold_height": 2.2,
 		"generator_length": 9.0, "generator_radius": 2.7,
 		"wall_height": 4.0, "wall_thickness": 1.0,

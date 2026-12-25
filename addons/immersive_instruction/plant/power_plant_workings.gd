@@ -16,8 +16,8 @@ const CLEARANCE := 1.06
 static func build(plant: PowerPlant, spec: PowerPlantSpec) -> Array[PartWorking]:
 	var cable := [&"cable", spec.num("cable_radius"), 2.5, 9.0, CURRENT]
 	var steam := [&"steam", spec.num("steam_pipe_radius"), 6.0, 14.0, STEAM]
-	var hot := [&"coolant_out", spec.num("coolant_pipe_radius"), 4.0, 5.0, HOT_WATER]
-	var back := [&"coolant_back", spec.num("coolant_pipe_radius"), 4.0, 5.0, RETURN_WATER]
+	var hot := [&"coolant_out", plant.coolant_radius, 4.0, 5.0, HOT_WATER]
+	var back := [&"coolant_back", plant.coolant_radius, 4.0, 5.0, RETURN_WATER]
 	return [
 		_working(plant, DemoOutlet.ID, "current comes down the cable from the generator.", [cable]),
 		_working(plant, PowerPlantBuilder.GENERATOR, "the magnet turns and pushes current into the cable.", [cable]),

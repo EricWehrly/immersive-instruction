@@ -8,6 +8,8 @@ extends RefCounted
 ## Half the wedge a cutaway removes, degrees either side of +Z.
 const CUT_HALF_DEG := 60.0
 const CRYOSTAT_RIBS := 18
+## How far the cryostat's trim stands out from it, as a share of its radius.
+const CRYOSTAT_TRIM_SHARE := 0.024
 ## What each part meets on its way out, if that is still home.
 const PASSES_THROUGH := {
 	&"tokamak.magnets.poloidal": [&"tokamak.cryostat"],
@@ -141,7 +143,7 @@ func _cryostat() -> void:
 	var wall := _spec.num("cryostat_wall")
 	var base := -_spec.num("cryostat_half_height")
 	var rim := _spec.num("cryostat_lid_height")
-	var rib := radius * 0.024
+	var rib := radius * CRYOSTAT_TRIM_SHARE
 	for arc: Array in _arcs():
 		var from: float = arc[0]
 		var to: float = arc[1]

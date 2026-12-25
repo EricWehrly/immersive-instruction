@@ -62,6 +62,7 @@ static func iter() -> TokamakSpec:
 				Vector4(12.0, -2.2, 0.5, 0.55), Vector4(8.9, -7.9, 0.5, 0.4), Vector4(4.3, -9.1, 0.55, 0.45)],
 		"cryostat_radius": 14.5, "cryostat_half_height": 14.5, "cryostat_lid_height": 10.5,
 		"cryostat_wall": 0.25,
+		"coolant_pipe_radius": 0.55, "coolant_hot_height": -9.1, "coolant_cold_height": -12.4,
 	})
 	return spec
 
@@ -83,6 +84,8 @@ static func sparc() -> TokamakSpec:
 				Vector4(3.98, 0.8, 0.18, 0.2), Vector4(3.98, -0.8, 0.18, 0.2), Vector4(3.45, -2.2, 0.18, 0.18),
 				Vector4(1.9, -2.86, 0.18, 0.16), Vector4(0.85, -2.87, 0.16, 0.16)],
 		"cryostat_radius": 4.7, "cryostat_half_height": 4.6, "cryostat_lid_height": 3.4, "cryostat_wall": 0.09,
+		# Between the cryostat's trim rings.
+		"coolant_pipe_radius": 0.55, "coolant_hot_height": -0.65, "coolant_cold_height": -3.2,
 	})
 	return spec
 
@@ -102,6 +105,8 @@ static func spherical() -> TokamakSpec:
 		"tf_outer_radius": 2.42, "tf_bore_half_height": 2.15, "tf_half_height": 2.32, "tf_width": 0.16,
 		"pf_rings": [Vector4(0.7, 2.55, 0.1, 0.1), Vector4(1.6, 2.5, 0.11, 0.11), Vector4(2.72, 1.0, 0.11, 0.12),
 				Vector4(2.72, -1.0, 0.11, 0.12), Vector4(1.6, -2.5, 0.11, 0.11), Vector4(0.7, -2.55, 0.1, 0.1)],
+		# Between the two middle rings, and narrow enough for a vessel that curves away from them.
+		"coolant_pipe_radius": 0.18, "coolant_hot_height": 0.28, "coolant_cold_height": -0.28,
 	})
 	return spec
 

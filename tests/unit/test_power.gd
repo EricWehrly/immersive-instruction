@@ -22,8 +22,8 @@ func _scene(variant: StringName) -> Dictionary:
 		var box := mesh.global_transform * mesh.get_aabb()
 		bounds = box if bounds.size == Vector3.ZERO else bounds.merge(box)
 	var radius := maxf(bounds.size.x, bounds.size.z) * 0.5
-	var wall := PowerPlantBuilder.tokamak_wall_radius(TokamakSpec.for_variant(variant))
-	var plant := PowerPlantBuilder.build(PowerPlantSpec.new(), radius, bounds.position.y - 0.05, null, wall)
+	var ports := CoolantPorts.of_tokamak(TokamakSpec.for_variant(variant))
+	var plant := PowerPlantBuilder.build(PowerPlantSpec.new(), radius, bounds.position.y - 0.05, ports)
 	add_child_autofree(plant)
 	var outlet := DemoOutlet.new()
 	add_child_autofree(outlet)
@@ -144,14 +144,70 @@ func test_flow_paths_join_end_to_end() -> void:
 	assert_lt(Vector2(cable[-1].x - post.x, cable[-1].z - post.z).length(), 0.1, "cable ends at the post")
 
 
-func test_the_coolant_pipes_meet_every_machine() -> void:
-	for variant in TokamakSpec.VARIANTS:
-		var scene := _scene(variant)
-		var plant: PowerPlant = scene.plant
-		var wall := PowerPlantBuilder.tokamak_wall_radius(TokamakSpec.for_variant(variant))
-		for end: Vector3 in [plant.flow_paths[&"coolant_out"][0], plant.flow_paths[&"coolant_back"][-1]]:
-			assert_between(Vector2(end.x, end.z).length(), wall - 0.5, wall, "%s reaches the wall" % variant)
-			assert_lt(absf(end.y), -plant.floor_height, "%s within the machine's height" % variant)
+## The first of `meshes` that a straight pipe touches between two points, or "".
+func _touched(meshes: Array[MeshInstance3D], from: Vector3, to: Vector3, radius: float) -> String:
+	var across := from.direction_to(to).cross(Vector3.UP).normalized()
+	for node in meshes:
+		var solid := node.mesh.generate_triangle_mesh()
+		var into := node.global_transform.affine_inverse()
+		for i in 8:
+			var off := (across * cos(TAU * i / 8.0) + Vector3.UP * sin(TAU * i / 8.0)) * radius
+			if not solid.intersect_segment(into * (from + off), into * (to + off)).is_empty():
+				return String(node.get_path())
+	return ""
+
+
+func _meshes(root: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	out.assign(root.find_children("*", "MeshInstance3D", true, false))
+	return out
+
+
+func test_coolant_pipes_touch_a_machine_only_inside_their_collars() -> void:
+	for id: StringName in TokamakSpec.VARIANTS + [DesignDiff.FISSION]:
+		var design := MachineDesign.of(id)
+		var ports := design.ports
+		var machine := design.build()
+		add_child_autofree(machine)
+		var meshes := _meshes(machine)
+		var reach := MachinePart.reach_of(BuiltExhibit.box_of(machine)) + 1.5
+		for angle in ports.angles:
+			var out := Vector3(sin(angle), 0.0, -cos(angle))
+			for height: float in [ports.hot_height, ports.cold_height]:
+				var axis := Vector3(0.0, height, 0.0)
+				var free: Array[Vector2] = [Vector2(ports.collar_to, reach)]
+				if ports.outer_wall != Vector2.ZERO:
+					free = [Vector2(ports.collar_to, ports.outer_wall.x - 0.25), Vector2(ports.outer_wall.y + 0.25, reach)]
+				for span in free:
+					assert_eq(_touched(meshes, axis + out * span.x, axis + out * span.y, ports.pipe_radius), "",
+							"%s at %.2f, %.2f" % [id, angle, height])
+				assert_ne(_touched(meshes, axis + out * ports.collar_to, axis + out * (ports.from_radius - 0.1),
+						ports.collar_radius), "", "%s: the pipe reaches the machine" % id)
+
+
+func test_coolant_pipes_clear_the_pumps_and_go_through_the_wall_in_sleeves() -> void:
+	for id: StringName in TokamakSpec.VARIANTS + [DesignDiff.FISSION]:
+		var plant := PowerPlantBuilder.build(PowerPlantSpec.new(), 15.0, -9.0, MachineDesign.of(id).ports)
+		add_child_autofree(plant)
+		var walls: Array[MeshInstance3D] = [plant.get_node("room/walls")]
+		var both: Array[MeshInstance3D] = [walls[0], plant.find_child("pumps", true, false)]
+		var hot := plant.flow_paths[&"coolant_out"]
+		for i in hot.size() - 1:
+			assert_eq(_touched(both, hot[i], hot[i + 1], plant.coolant_radius), "", "%s: hot pipe" % id)
+		var wall_z := -20.0
+		var cold := plant.flow_paths[&"coolant_back"]
+		var crossings := 0
+		for i in cold.size() - 1:
+			var from := cold[i]
+			var to := cold[i + 1]
+			if minf(from.z, to.z) < wall_z and maxf(from.z, to.z) > wall_z:
+				crossings += 1
+				assert_almost_eq(from.x, to.x, 0.001, "%s: square to the wall" % id)
+				assert_almost_eq(from.y, to.y, 0.001, "%s: level through the wall" % id)
+				assert_gt(maxf(from.z, to.z), wall_z + 0.75, "%s: past the sleeve" % id)
+			else:
+				assert_eq(_touched(walls, from, to, plant.coolant_radius), "", "%s: cold pipe" % id)
+		assert_eq(crossings, 1, "%s: one way through" % id)
 
 
 func test_the_plant_is_cheap_to_draw() -> void:

@@ -73,7 +73,9 @@ func _chamber(cutaway: bool) -> void:
 		height = maxf(height, point.y)
 	height += 0.2 * minor
 	var inner := _spec.num("major_radius") - 0.6 * minor
-	var outer := minf(_wall_radius(height), _wall_radius(height - DECK_THICKNESS)) - 0.02
+	var face := _section.blanket_inner()
+	var outer := minf(_section.outboard_radius(face, height),
+			_section.outboard_radius(face, height - DECK_THICKNESS)) - 0.02
 	var cut := deg_to_rad(TokamakBuilder.CUT_HALF_DEG)
 	decks.append({"height": height, "inner": inner, "outer": outer, "inner_rail": [0.0, TAU],
 			"outer_rail": [-cut, cut] if cutaway else []})
@@ -113,15 +115,3 @@ func _free_height(inner: float, outer: float) -> float:
 			if _clear_of_rings(height, inner, outer) and absf(height - MIDPLANE_DECK) < absf(best - MIDPLANE_DECK):
 				best = height
 	return best
-
-
-# The outboard radius of the plasma-facing wall at one height.
-func _wall_radius(height: float) -> float:
-	var outline := _section.wall_outline(_section.blanket_inner(), 360)
-	var out := 0.0
-	for i in outline.size():
-		var a := outline[i]
-		var b := outline[(i + 1) % outline.size()]
-		if (a.y - height) * (b.y - height) <= 0.0 and a.y != b.y:
-			out = maxf(out, lerpf(a.x, b.x, (height - a.y) / (b.y - a.y)))
-	return out

@@ -9,8 +9,8 @@ var spec: MachineSpec
 var order: Array[StringName] = []
 ## The part the heart's heat lands in.
 var catcher: StringName
-## How far out from the axis the plant's pipes begin.
-var wall_radius: float
+## Where the plant's pipes meet it.
+var ports: CoolantPorts
 var can_walk: bool
 ## Whether machines of this kind run power plants today.
 var has_plants: bool
@@ -31,12 +31,12 @@ static func of(design: StringName) -> MachineDesign:
 		out.spec = FissionSpec.pwr()
 		out.catcher = &"fission.water"
 		out.has_plants = true
-		out.wall_radius = out.spec.num("shield_inner_radius") + out.spec.num("shield_wall")
+		out.ports = CoolantPorts.of_fission(out.spec)
 	else:
 		var tokamak := TokamakSpec.for_variant(design)
 		out.spec = tokamak
 		out.catcher = &"tokamak.blanket"
-		out.wall_radius = PowerPlantBuilder.tokamak_wall_radius(tokamak)
+		out.ports = CoolantPorts.of_tokamak(tokamak)
 		out.can_walk = true
 	return out
 

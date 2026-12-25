@@ -171,6 +171,19 @@ func test_every_place_holds_a_person_up() -> void:
 		_hall.visit.end()
 
 
+func test_stepping_off_the_edge_falls_and_comes_back() -> void:
+	await _walk_to(MachineEvents.Place.HALL)
+	await wait_physics_frames(30)
+	var walker := _hall.visit.walker
+	var home := walker.global_position
+	walker.global_position = Vector3(ExhibitHall.FLOOR_RADIUS + 1.0, home.y, 0.0)
+	await wait_physics_frames(20)
+	assert_lt(walker.global_position.y, home.y - 0.1, "falls")
+	await wait_physics_frames(120)
+	assert_lt(walker.global_position.distance_to(home), 0.2, "is back where the walk began")
+	assert_true(walker.is_on_floor(), "and stands")
+
+
 func test_the_blanket_stops_a_walker_going_outward() -> void:
 	for variant in VARIANTS:
 		await _show(variant)

@@ -10,6 +10,8 @@ var shaft: Node3D
 var flow_paths: Dictionary[StringName, PackedVector3Array] = {}
 ## Where the DemoOutlet the cable ends at is to stand.
 var outlet_position: Vector3
+## The coolant pipes', which each machine sets.
+var coolant_radius: float
 var machine_radius: float
 var floor_height: float
 ## Id -> the boxes its thing fills, in this node's space: the click shapes, and what a camera must

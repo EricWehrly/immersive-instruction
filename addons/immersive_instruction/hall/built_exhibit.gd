@@ -18,7 +18,7 @@ static func make(id: StringName, display: PowerPlantDisplay) -> BuiltExhibit:
 	made.machine = made.design.build()
 	made.add_child(made.machine)
 	made.whole = box_of(made.machine)
-	made.plant = display.build_plant(MachinePart.reach_of(made.whole), made.design.wall_radius,
+	made.plant = display.build_plant(MachinePart.reach_of(made.whole), made.design.ports,
 			floor_under(made.whole.position.y, made.whole.size.y))
 	made.add_child(made.plant)
 	made.drawings = made.design.workings()

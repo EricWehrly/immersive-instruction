@@ -12,8 +12,8 @@ const GENERATOR := &"power.generator"
 
 ## Steam generators' places along X; the first is the one cut open, and whose loop flows.
 const LOOP_X: Array[float] = [-18.0, -7.0, 7.0, 18.0]
-## Where each loop leaves the machine, as an angle off straight back, radians.
-const LOOP_ANGLES: Array[float] = [-0.75, -0.25, 0.25, 0.75]
+## How far from a steam generator's axis its coolant pipes end, just inside its shell.
+const STEAM_INLET := 1.7
 ## The cut generator's opening: its middle (a yaw, as the trace camera's) and width, radians.
 const CUT_YAW := PI + 0.6
 const CUT_WIDTH := 2.4
@@ -25,6 +25,8 @@ const GENERATOR_FROM_X := 3.0
 const BLADES_PER_STAGE := 48
 const STAGES := 10
 const PIPE_SIDES := 24
+## How far the dark deck behind the reactor room's wall stands up from the floor.
+const DECK_TOP := 0.05
 ## Over half a turn.
 const CASING_SEGMENTS := 64
 
@@ -32,7 +34,7 @@ var _spec: PowerPlantSpec
 var _finishes: PowerFinishes
 var _plant: PowerPlant
 var _floor: float
-var _entry_radius: float
+var _ports: CoolantPorts
 var _wall_z: float
 var _generators_z: float
 var _shaft_z: float
@@ -42,13 +44,13 @@ var _half_width: float
 var _rotor: Array = []
 
 
-static func build(spec: PowerPlantSpec, machine_radius: float, floor_height: float,
-		finishes: PowerFinishes = null, wall_radius: float = 0.0) -> PowerPlant:
+static func build(spec: PowerPlantSpec, machine_radius: float, floor_height: float, ports: CoolantPorts,
+		finishes: PowerFinishes = null) -> PowerPlant:
 	var builder := PowerPlantBuilder.new()
 	builder._spec = spec
 	builder._finishes = finishes if finishes != null else PowerFinishes.new()
+	builder._ports = ports
 	builder._lay_out(machine_radius, floor_height)
-	builder._entry_radius = wall_radius if wall_radius > 0.0 else machine_radius
 	builder._build_coolant()
 	builder._build_steam()
 	builder._build_turbine()
@@ -58,12 +60,6 @@ static func build(spec: PowerPlantSpec, machine_radius: float, floor_height: flo
 	builder._build_room()
 	builder._light()
 	return builder._plant
-
-
-## The radius the coolant loops enter a tokamak at: its cryostat's wall, or without one its toroidal
-## coils. `machine_radius` reaches further, to the trim and the rings.
-static func tokamak_wall_radius(spec: TokamakSpec) -> float:
-	return spec.num("cryostat_radius" if spec.has("cryostat_radius") else "tf_outer_radius")
 
 
 func _lay_out(machine_radius: float, floor_height: float) -> void:
@@ -77,6 +73,7 @@ func _lay_out(machine_radius: float, floor_height: float) -> void:
 	_plant.name = "PowerPlant"
 	_plant.machine_radius = machine_radius
 	_plant.floor_height = floor_height
+	_plant.coolant_radius = _ports.pipe_radius
 	# On the visitors' side, clear of the machine.
 	_plant.outlet_position = Vector3(machine_radius * 0.75, floor_height, machine_radius + 4.0)
 	_plant.shaft = SolidShapes.group("shaft", _plant)
@@ -84,31 +81,37 @@ func _lay_out(machine_radius: float, floor_height: float) -> void:
 
 
 func _build_coolant() -> void:
-	var radius := _spec.num("coolant_pipe_radius")
+	var radius := _ports.pipe_radius
+	var collar := _ports.collar_radius
 	var pipes: Array = []
 	var pumps: Array = []
 	var boxes: Array[AABB] = []
 	var casing := SolidShapes.cylinder(1.0, 3.0, 0.2)
 	var motor := SolidShapes.cylinder(0.7, 1.6, 0.15)
-	var collar := SolidShapes.cylinder(radius + 0.18, 0.5, 0.08)
-	# A small machine is shorter than the pipes' heights; they have to meet it, not pass over it.
-	var heights: Array[float] = [minf(_spec.num("coolant_hot_height"), -_floor * 1.5),
-			minf(_spec.num("coolant_cold_height"), -_floor * 0.6)]
-	var along_z := Basis(Vector3.RIGHT, PI * 0.5)
+	var tall := _spec.num("wall_height")
+	# Each pipe's height at the machine and, above the floor, at the steam generator.
+	var hot := Vector2(_ports.hot_height, _floor + _spec.num("coolant_hot_height"))
+	var cold := Vector2(_ports.cold_height, _floor + _spec.num("coolant_cold_height"))
 	for loop in LOOP_X.size():
-		var out := Vector3(sin(LOOP_ANGLES[loop]), 0.0, -cos(LOOP_ANGLES[loop]))
+		var out := Vector3(sin(_ports.angles[loop]), 0.0, -cos(_ports.angles[loop]))
 		var x := LOOP_X[loop]
 		var lines: Array[PackedVector3Array] = []
-		for height in heights:
-			var up := Vector3(0.0, _floor + height, 0.0)
+		for height: Vector2 in [hot, cold]:
+			var from := Vector3(0.0, height.x, 0.0)
+			# The last corner stands in front of the wall, so that the pipe goes through it squarely.
 			var line := SolidShapes.rounded_path(PackedVector3Array([
-					out * (_entry_radius - 0.15) + up, out * (_plant.machine_radius + 1.5) + up,
-					Vector3(x, 0.0, _wall_z - 2.0) + up, Vector3(x, 0.0, _generators_z + 1.8) + up]), 2.0)
+					from + out * _ports.from_radius, from + out * (_plant.machine_radius + 1.5),
+					Vector3(x, height.y, _wall_z + 2.4), Vector3(x, height.y, _generators_z + STEAM_INLET)]), 1.5)
 			lines.append(line)
 			pipes.append([SolidShapes.tube(line, radius, PIPE_SIDES), Transform3D.IDENTITY])
-			# Where it enters the machine and where it enters the steam generator.
-			pipes.append([collar, Transform3D(Basis(Quaternion(Vector3.UP, out)), out * (_entry_radius - 0.1) + up)])
-			pipes.append([collar, Transform3D(along_z, Vector3(x, up.y, _generators_z + 2.15))])
+			pipes.append(_sleeve(collar, from + out * _ports.from_radius, from + out * _ports.collar_to))
+			pipes.append(_sleeve(collar, Vector3(x, height.y, _generators_z + STEAM_INLET - 0.02),
+					Vector3(x, height.y, _generators_z + _spec.num("steam_generator_radius") + 0.25)))
+			if height.y - collar < _floor + tall:
+				var half := _spec.num("wall_thickness") * 0.5 + 0.25
+				pipes.append(_sleeve(collar, Vector3(x, height.y, _wall_z - half), Vector3(x, height.y, _wall_z + half)))
+			if _ports.outer_wall != Vector2.ZERO:
+				pipes.append(_sleeve(collar, from + out * (_ports.outer_wall.x - 0.25), from + out * (_ports.outer_wall.y + 0.25)))
 		if loop == 0:
 			_plant.flow_paths[&"coolant_out"] = lines[0]
 			var back := lines[1].duplicate()
@@ -123,17 +126,23 @@ func _build_coolant() -> void:
 	SolidShapes.place(node, "pumps", SolidShapes.merged(pumps), _finishes.pump)
 
 
+## A ring round a pipe where it goes into or through something: [mesh, transform].
+func _sleeve(radius: float, from: Vector3, to: Vector3) -> Array:
+	return [SolidShapes.cylinder(radius, from.distance_to(to), 0.05),
+			Transform3D(Basis(Quaternion(Vector3.UP, from.direction_to(to))), from)]
+
+
 func _build_steam() -> void:
 	var height := _spec.num("steam_generator_height")
 	var narrow := _spec.num("steam_generator_radius")
 	var wide := _spec.num("steam_drum_radius")
-	var outer := PackedVector2Array([Vector2(0.0, 2.0), Vector2(1.6, 2.3), Vector2(narrow, 3.2),
+	var outer := PackedVector2Array([Vector2(0.0, 1.0), Vector2(1.6, 1.3), Vector2(narrow, 2.2),
 			Vector2(narrow, height - 7.0), Vector2(wide, height - 5.5), Vector2(wide, height - 1.8),
 			Vector2(2.1, height - 0.6), Vector2(0.8, height - 0.05), Vector2(0.0, height)])
 	var inner := PackedVector2Array([Vector2(0.0, height - 0.2), Vector2(0.75, height - 0.25),
 			Vector2(1.95, height - 0.78), Vector2(wide - 0.2, height - 1.85), Vector2(wide - 0.2, height - 5.45),
-			Vector2(narrow - 0.2, height - 6.95), Vector2(narrow - 0.2, 3.25), Vector2(1.5, 2.5), Vector2(0.0, 2.2)])
-	var skirt := SolidShapes.cylinder(1.7, 2.6, 0.1)
+			Vector2(narrow - 0.2, height - 6.95), Vector2(narrow - 0.2, 2.25), Vector2(1.5, 1.5), Vector2(0.0, 1.2)])
+	var skirt := SolidShapes.cylinder(1.7, 1.6, 0.1)
 	var nozzle := SolidShapes.cylinder(0.85, 0.7, 0.12)
 	var whole := SolidShapes.merged([
 			[SolidSweep.revolve(outer, 0.0, TAU, 32), Transform3D.IDENTITY], [skirt, Transform3D.IDENTITY],
@@ -176,22 +185,25 @@ func _build_steam() -> void:
 	SolidShapes.place(node, "steam_line", SolidShapes.merged(pipes), _finishes.steam_pipe)
 
 
-## The U-shaped tubes the machine's water goes through, the plate they stand in and the driers above.
+## The U-shaped tubes the machine's water goes through, the two plates that keep the hot water between them from
+## the cooled water below, and the driers above.
 func _tube_bundle(height: float) -> ArrayMesh:
-	var entries: Array = [[SolidShapes.cylinder(_spec.num("steam_generator_radius") - 0.2, 0.4, 0.05),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, 4.2, 0.0))]]
+	var plate := SolidShapes.cylinder(_spec.num("steam_generator_radius") - 0.2, 0.4, 0.05)
+	var entries: Array = []
+	for foot: float in [3.7, 6.3]:
+		entries.append([plate, Transform3D(Basis.IDENTITY, Vector3(0.0, foot, 0.0))])
 	for row in range(-4, 5):
 		var z := row * 0.36
 		for leg in range(1, 6):
 			var across := leg * 0.32
 			if Vector2(across, z).length() > 1.8:
 				continue
-			var top := height - 8.8
-			var path := PackedVector3Array([Vector3(-across, 4.6, z)])
+			var top := height - 7.6
+			var path := PackedVector3Array([Vector3(-across, 6.65, z)])
 			for step in 9:
 				var angle := PI * step / 8.0
 				path.append(Vector3(-cos(angle) * across, top + sin(angle) * across, z))
-			path.append(Vector3(across, 4.6, z))
+			path.append(Vector3(across, 4.05, z))
 			entries.append([SolidShapes.tube(path, 0.065, 6), Transform3D.IDENTITY])
 	var drier := SolidShapes.cylinder(0.55, 2.4, 0.1, 16)
 	for i in 5:
@@ -224,8 +236,8 @@ func _build_turbine() -> void:
 	SolidShapes.place(node, "casing", SolidShapes.merged(casing), _finishes.casing)
 
 	var along := Basis(Vector3.BACK, -PI * 0.5)
-	_rotor.append([SolidShapes.cylinder(0.42, GENERATOR_FROM_X + _spec.num("generator_length") - TURBINE_FROM_X + 0.8, 0.08),
-			Transform3D(along, Vector3(TURBINE_FROM_X - 0.6, 0.0, 0.0))])
+	_rotor.append([SolidShapes.cylinder(0.42, GENERATOR_FROM_X + _spec.num("generator_length") - TURBINE_FROM_X - 0.2, 0.08),
+			Transform3D(along, Vector3(TURBINE_FROM_X + 0.4, 0.0, 0.0))])
 	var blades := MultiMesh.new()
 	blades.transform_format = MultiMesh.TRANSFORM_3D
 	blades.mesh = SolidShapes.bevel_box(Vector3(0.34, 1.0, 0.07), 0.02)
@@ -289,18 +301,24 @@ func _build_generator() -> void:
 		_rotor.append([pole, Transform3D(turn, Vector3(middle, 0.0, 0.0) + turn * Vector3(0.0, 1.34, 0.0))])
 
 
-## Generator to socket: down to the floor, round the side of the machine and up the back of the post.
+## Generator to socket: down to the deck, through the wall, round the side of the machine and up the back of the
+## post.
 func _build_cable() -> void:
 	var low := _floor + _spec.num("cable_radius")
+	var on_deck := low + DECK_TOP
 	var post := _plant.outlet_position + Vector3(DemoOutlet.POST_X, 0.0, -0.05)
 	var start := Vector3(GENERATOR_FROM_X + _spec.num("generator_length"), _floor + 1.4, _shaft_z + 1.6)
 	var side := _half_width - 2.0
 	var line := SolidShapes.rounded_path(PackedVector3Array([
-			start, Vector3(start.x + 1.0, start.y, start.z), Vector3(start.x + 1.0, low, start.z),
-			Vector3(side, low, start.z), Vector3(side, low, post.z - 0.8), Vector3(post.x, low, post.z - 0.8),
+			start, Vector3(start.x + 1.0, start.y, start.z), Vector3(start.x + 1.0, on_deck, start.z),
+			Vector3(side, on_deck, start.z), Vector3(side, on_deck, _wall_z - 0.3), Vector3(side, low, _wall_z + 0.3),
+			Vector3(side, low, post.z - 0.8), Vector3(post.x, low, post.z - 0.8),
 			Vector3(post.x, low, post.z), Vector3(post.x, _floor + 0.45, post.z)]), 0.6)
 	_plant.flow_paths[&"cable"] = line
-	SolidShapes.place(_plant, "cable", SolidShapes.tube(line, _spec.num("cable_radius"), 16), _finishes.trim)
+	var duct := SolidShapes.bevel_box(Vector3(0.6, 0.5, _spec.num("wall_thickness") + 0.5), 0.05)
+	SolidShapes.place(_plant, "cable", SolidShapes.merged([
+			[SolidShapes.tube(line, _spec.num("cable_radius"), 16), Transform3D.IDENTITY],
+			[duct, Transform3D(Basis.IDENTITY, Vector3(side, _floor + 0.25, _wall_z))]]), _finishes.trim)
 
 
 func _build_room() -> void:
@@ -322,8 +340,8 @@ func _build_room() -> void:
 		# The top of a wall is a cut through it, shown darker.
 		cuts.append([SolidShapes.bevel_box(Vector3(wall.size.x - 0.16, 0.05, wall.size.z - 0.16), 0.01),
 				Transform3D(Basis.IDENTITY, Vector3(wall.get_center().x, wall.end.y + 0.02, wall.get_center().z))])
-	cuts.append([SolidShapes.bevel_box(Vector3(wide * 2.0, 0.06, _wall_z - 6.0 - _back_z), 0.02),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, _floor + 0.02, (_back_z + _wall_z - 6.0) * 0.5))])
+	cuts.append([SolidShapes.bevel_box(Vector3(wide * 2.0, 0.06, _wall_z - _back_z), 0.02),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, _floor + DECK_TOP - 0.03, (_back_z + _wall_z) * 0.5))])
 	SolidShapes.place(room, "walls", SolidShapes.merged(solid), _finishes.concrete)
 	SolidShapes.place(room, "cuts_and_deck", SolidShapes.merged(cuts), _finishes.inside)
 

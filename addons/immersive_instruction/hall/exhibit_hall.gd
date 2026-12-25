@@ -303,7 +303,7 @@ func _make_room(reach: float) -> void:
 	if is_equal_approx(reach, plant.plant.machine_radius):
 		_plant_yard.call_off()
 	else:
-		_plant_yard.ask(reach, plant.build_plant.bind(reach, design.wall_radius, visit.floor_height))
+		_plant_yard.ask(reach, plant.build_plant.bind(reach, design.ports, visit.floor_height))
 
 
 # On foot the walker has the view: the outside camera and its rig are left as they were.

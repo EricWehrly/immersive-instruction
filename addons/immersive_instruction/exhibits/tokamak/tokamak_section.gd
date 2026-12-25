@@ -47,6 +47,18 @@ func wall_outline(offset: float, points: int = 96) -> PackedVector2Array:
 	return out
 
 
+## How far out the wall reaches at one height.
+func outboard_radius(offset: float, height: float) -> float:
+	var outline := wall_outline(offset, 360)
+	var out := 0.0
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		if (a.y - height) * (b.y - height) <= 0.0 and a.y != b.y:
+			out = maxf(out, lerpf(a.x, b.x, (height - a.y) / (b.y - a.y)))
+	return out
+
+
 ## Points along the wall from `from` to `to`, both ends included.
 func wall_arc(from: float, to: float, offset: float, points: int, trench: float = 1.0) -> PackedVector2Array:
 	var out := PackedVector2Array()
