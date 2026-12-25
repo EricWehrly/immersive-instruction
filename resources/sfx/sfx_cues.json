@@ -1,0 +1,32 @@
+{
+	"channels": {
+		"coolant_loop": {"max_voices": 1},
+		"generator_loop": {"max_voices": 1},
+		"machine": {},
+		"magnets_loop": {"max_voices": 1},
+		"monitor": {},
+		"plasma": {},
+		"plasma_loop": {"max_voices": 1},
+		"steam_loop": {"max_voices": 1},
+		"turbine_loop": {"max_voices": 1},
+		"world": {}
+	},
+	"cues": {
+		"coolant.run": {"channel": "coolant_loop", "sounds": [], "loop": true},
+		"generator.run": {"channel": "generator_loop", "sounds": [], "loop": true},
+		"machine.part.out": {"channel": "machine", "sounds": []},
+		"machine.part.seat": {"channel": "machine", "sounds": []},
+		"magnets.run": {"channel": "magnets_loop", "sounds": [], "loop": true},
+		"plasma.run": {"channel": "plasma_loop", "sounds": [], "loop": true},
+		"plasma.shot.end": {"channel": "plasma", "sounds": []},
+		"plasma.shot.start": {"channel": "plasma", "sounds": []},
+		"power.monitor.full": {"channel": "monitor", "sounds": []},
+		"power.monitor.source_change": {"channel": "monitor", "sounds": []},
+		"steam.run": {"channel": "steam_loop", "sounds": [], "loop": true},
+		"turbine.run": {"channel": "turbine_loop", "sounds": [], "loop": true},
+		"world.close": {"channel": "world", "sounds": []},
+		"world.open": {"channel": "world", "sounds": []},
+		"world.step": {"channel": "world", "sounds": []},
+		"world.switch": {"channel": "world", "sounds": []}
+	}
+}
