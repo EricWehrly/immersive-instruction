@@ -51,7 +51,7 @@ func test_selecting_a_part_shows_its_text() -> void:
 func test_each_design_button_shows_that_design() -> void:
 	for variant: StringName in [&"sparc", &"spherical", &"iter"]:
 		(_hall.panel.variant_buttons[variant] as Button).pressed.emit()
-		await wait_process_frames(2)
+		await wait_until(func() -> bool: return _hall.design.id == variant, 600.0)
 		assert_eq(_hall.design.id, variant)
 		assert_eq(_hall.panel.title_label.text, TokamakSpec.for_variant(variant).title)
 		assert_between(_hall.panel.numbers.get_child_count() / 2, 4, 6)

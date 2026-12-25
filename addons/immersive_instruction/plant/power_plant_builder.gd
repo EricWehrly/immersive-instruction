@@ -372,13 +372,6 @@ func _clickable(id: StringName, boxes: Array[AABB]) -> InteractiveViewerPart:
 	node.id = id
 	node.monitoring = false
 	node.collision_mask = 0
-	for box in boxes:
-		var shape := BoxShape3D.new()
-		shape.size = box.size
-		var collider := CollisionShape3D.new()
-		collider.shape = shape
-		collider.position = box.get_center()
-		node.add_child(collider)
 	_plant.boxes[id] = boxes
 	_plant.add_child(node)
 	return node

@@ -1,16 +1,19 @@
 class_name PowerPlantDisplay
 extends Node3D
-## The power plant and the socket round the machine on show: made for each design, shown or hidden, with
-## the shaft and the monitor driven by the machine's clock.
+## The power plant and the socket round the machine on show: each design brings its own plant, shown or
+## hidden, with the shaft and the monitor driven by the machine's clock.
 
 ## A real shaft turns 50 or 60 times a second, which would only be a blur.
 const SHAFT_TURNS_PER_SECOND := 0.4
 
+## The one that stands.
 var plant: PowerPlant
 var outlet: DemoOutlet
 var spec := PowerPlantSpec.new()
 var is_shown := false
 
+## The design's own plant, unseen while a wider one stands in for it.
+var _own: PowerPlant
 var _clock: MachineClock
 var _finishes := PowerFinishes.new()
 var _clock_time := 0.0
@@ -22,6 +25,8 @@ var _switched_on := false
 
 func _init(clock: MachineClock) -> void:
 	_clock = clock
+	outlet = DemoOutlet.new(_finishes)
+	add_child(outlet)
 
 
 func _enter_tree() -> void:
@@ -38,20 +43,53 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.SourceAsked, _on_source_asked)
 
 
-## `radius` and `floor_height` are the whole, assembled machine's; its pipes end at `wall_radius`. The
-## monitor starts on what this design would put out.
-func set_machine(variant: StringName, radius: float, wall_radius: float, floor_height: float) -> void:
-	for old: Node3D in [plant, outlet]:
-		if old != null:
-			remove_child(old)
-			old.queue_free()
-	plant = PowerPlantBuilder.build(spec, radius, floor_height, _finishes, wall_radius)
-	add_child(plant)
-	outlet = DemoOutlet.new(_finishes)
-	outlet.position = plant.outlet_position
-	add_child(outlet)
-	_clock_time = _clock.time
+## `radius` and `floor_height` are the whole, assembled machine's; its pipes end at `wall_radius`. Safe on a
+## worker thread.
+func build_plant(radius: float, wall_radius: float, floor_height: float) -> PowerPlant:
+	return PowerPlantBuilder.build(spec, radius, floor_height, _finishes, wall_radius)
+
+
+## The monitor starts on what this design would put out.
+func set_machine(variant: StringName, its_plant: PowerPlant) -> void:
+	put_own_back()
+	if plant != null:
+		_take_down()
+	add_child(its_plant)
+	_use(its_plant)
+	# Nobody turned the monitor to something else, so it does not click.
+	outlet.monitor.source = null
 	show_source(variant)
+
+
+## Puts a plant with more room in the middle in place of the design's own, until put_own_back().
+func stand_in(wider: PowerPlant) -> void:
+	put_own_back()
+	_own = plant
+	_own.visible = false
+	_own.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(wider)
+	_use(wider)
+
+
+func put_own_back() -> void:
+	if _own == null:
+		return
+	_take_down()
+	_own.visible = true
+	_own.process_mode = Node.PROCESS_MODE_INHERIT
+	_use(_own)
+	_own = null
+
+
+func _take_down() -> void:
+	remove_child(plant)
+	plant.queue_free()
+
+
+func _use(standing: PowerPlant) -> void:
+	plant = standing
+	outlet.position = plant.outlet_position
+	_clock_time = _clock.time
 
 
 func show_source(id: StringName) -> void:

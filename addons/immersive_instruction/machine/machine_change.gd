@@ -16,6 +16,7 @@ var _steps: Array[DesignDiffStep] = []
 var _done := 0
 var _active := false
 var _at_true_size := false
+var _yard := MachineYard.new()
 
 
 ## `into` is where the first machine stands, and the second is built.
@@ -38,6 +39,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.NextStepAsked, _on_next_step_asked)
 	EventBus.unsubscribe(MachineEvents.StepBackAsked, _on_step_back_asked)
 	EventBus.unsubscribe(MachineEvents.DisassemblyChanged, _on_disassembly_changed)
+	_yard.close()
 
 
 ## Takes over a freshly built machine as the one to change. Call before its parts go to the disassembly.
@@ -53,8 +55,9 @@ func _process(_delta: float) -> void:
 		return
 	if swap == null:
 		# Parts still on their way home from the last mode belong to the disassembly until they arrive.
-		if _disassembly.is_settled():
-			_begin()
+		var second := _yard.collect() as Node3D if _disassembly.is_settled() else null
+		if second != null:
+			_begin(second)
 	elif _done == _steps.size() and not _at_true_size and swap.is_settled():
 		_at_true_size = true
 		swap.settle_true_size()
@@ -68,15 +71,17 @@ func _start() -> void:
 	_steps = DesignDiff.between(_design.id, _target)
 	_done = 0
 	_at_true_size = false
+	var id := _target
+	_yard.ask(id, func() -> Node3D: return MachineDesign.of(id).build())
 	_report()
 
 
-func _begin() -> void:
+func _begin(second: Node3D) -> void:
 	# It writes every part's place each frame, and would fight the swap for them.
 	_disassembly.set_process(false)
 	swap = DesignSwap.new()
 	_into.add_child(swap)
-	swap.make(_machine, MachineDesign.of(_target).build(), _steps)
+	swap.make(_machine, second, _steps)
 	swap.set_cutaway(_disassembly.cutaway)
 	swap.set_step(_done)
 	_report()

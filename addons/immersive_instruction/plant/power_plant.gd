@@ -18,6 +18,18 @@ var boxes: Dictionary[StringName, Array] = {}
 var wall_boxes: Array[AABB] = []
 
 
+# Not while building: that happens on a worker thread, where each physics shape waits for a physics tick.
+func _ready() -> void:
+	for id in boxes:
+		for box: AABB in boxes[id]:
+			var shape := BoxShape3D.new()
+			shape.size = box.size
+			var collider := CollisionShape3D.new()
+			collider.shape = shape
+			collider.position = box.get_center()
+			part(id).add_child(collider)
+
+
 func part(id: StringName) -> InteractiveViewerPart:
 	return get_node_or_null(String(id).replace(".", "_")) as InteractiveViewerPart
 

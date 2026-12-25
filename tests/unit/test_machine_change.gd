@@ -36,15 +36,17 @@ func _mode(mode: MachineEvents.Mode) -> void:
 # Changing `from` into `to`, both machines there and nothing swapped yet.
 func _change(from: StringName, to: StringName) -> void:
 	if _hall.design.id != from:
-		EventBus.emit(MachineEvents.VariantAsked.new(from))
+		_hall.show_variant(from)
 	_mode(MODE.CHANGE)
 	EventBus.emit(MachineEvents.SwapAsked.new(to))
 	await _until(func() -> bool: return _hall.change.swap != null)
 	await wait_process_frames(2)
 
 
+# By the clock: headless frames take next to no time, building a machine does.
 func _until(done: Callable) -> void:
-	for i in 600:
+	var start := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start < 10000:
 		if done.call():
 			return
 		await wait_process_frames(1)
@@ -117,8 +119,8 @@ func test_ends_on_the_same_machine_as_picking_it_directly() -> void:
 		assert_almost_eq(_hall.change.swap.person_scale(), 1.0, 0.001)
 		var swapped := _hall.change.swap.boxes()
 		_block().next_button.pressed.emit()
+		await _until(func() -> bool: return _hall.design.id == to)
 		await wait_process_frames(2)
-		assert_eq(_hall.design.id, to)
 		assert_eq(_hall.assembly.mode, MODE.TAKE_APART)
 		assert_null(_hall.change.swap)
 		assert_eq(_hall.viewer.subject_anchor.get_child_count(), _standing, "only the new machine is left")
@@ -188,6 +190,8 @@ func test_the_plant_makes_room_for_the_wider_machine_and_comes_back() -> void:
 	for to: StringName in [&"spherical", DesignDiff.FISSION]:
 		await _change(&"iter", to)
 		var reach := _hall.change.swap.widest_reach()
+		assert_true(await wait_until(
+				func() -> bool: return is_equal_approx(_hall.plant.plant.machine_radius, reach), 600.0), to)
 		for box in _hall.plant.plant.solid_boxes():
 			var nearest := Vector2(clampf(0.0, box.position.x, box.end.x), clampf(0.0, box.position.z, box.end.z))
 			assert_gt(nearest.length(), reach, "%s clear of %s" % [box, to])

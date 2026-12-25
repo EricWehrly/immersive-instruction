@@ -27,7 +27,7 @@ func _mode(mode: MachineEvents.Mode) -> void:
 
 func _show(variant: StringName) -> void:
 	if _hall.design.id != variant:
-		EventBus.emit(MachineEvents.VariantAsked.new(variant))
+		_hall.show_variant(variant)
 		await wait_process_frames(2)
 
 

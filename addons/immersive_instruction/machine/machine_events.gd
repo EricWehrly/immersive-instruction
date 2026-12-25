@@ -29,11 +29,14 @@ class CutawayAsked extends RefCounted:
 		on = value
 
 
+## Asked for: another design, on show as soon as it is built. `mode` is the Mode it arrives in, -1 the one now.
 class VariantAsked extends RefCounted:
 	var variant: StringName
+	var mode: int
 
-	func _init(value: StringName) -> void:
+	func _init(value: StringName, arrives_in: int = -1) -> void:
 		variant = value
+		mode = arrives_in
 
 
 ## Asked for: everything that moves running, or stopped.

@@ -33,7 +33,7 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 		hall.resolution.queue_free()
 	var variant := StringName(shot.get_slice("_", 0))
 	if variant != hall.design.id:
-		EventBus.emit(MachineEvents.VariantAsked.new(variant))
+		hall.show_variant(variant)
 	var state := shot.get_slice("_", 1)
 	# <design>_figure is the opening view; <design>_walk_<place> stands there.
 	if state == "figure":

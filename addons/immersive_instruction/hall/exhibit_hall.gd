@@ -49,11 +49,14 @@ var _boxes_stale := false
 ## The underside of the whole machine, so that the floor does not rise while parts are missing.
 var _base_height := 0.0
 var _floor_ease := MotionEase.new()
-## How far the whole machine reaches from its axis, and what reach the plant round it was built for.
+## How far the whole machine reaches from its axis.
 var _reach := 0.0
-var _plant_reach := 0.0
 var _floor_outside := 0.0
 var _on_foot := false
+var _yard := MachineYard.new()
+var _plant_yard := MachineYard.new()
+## The mode the design being built arrives in, -1 for the one now.
+var _arrival_mode := -1
 
 
 func _enter_tree() -> void:
@@ -70,6 +73,8 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.unsubscribe(MachineEvents.SwapChanged, _on_swap_changed)
+	_yard.close()
+	_plant_yard.close()
 
 
 func _ready() -> void:
@@ -89,17 +94,17 @@ func _ready() -> void:
 	add_child(disassembly)
 	assembly = MachineAssembly.new(disassembly)
 	add_child(assembly)
-	visit = MachineVisit.new(disassembly)
+	var clock := MachineClock.new()
+	add_child(clock)
+	plant = PowerPlantDisplay.new(clock)
+	viewer.subject_anchor.add_child(plant)
+	visit = MachineVisit.new(disassembly, plant)
 	add_child(visit)
 	figure = ScaleFigure.new()
 	# The floor moves, and the figure stands on it.
 	_floor.add_child(figure)
 	panel = ExhibitPanel.new()
 	add_child(panel)
-	var clock := MachineClock.new()
-	add_child(clock)
-	plant = PowerPlantDisplay.new(clock)
-	viewer.subject_anchor.add_child(plant)
 	tour = PowerTour.new(viewer.camera_rig, viewer.subject_anchor, disassembly)
 	add_child(tour)
 	change = MachineChange.new(viewer.subject_anchor, disassembly)
@@ -114,13 +119,25 @@ func _ready() -> void:
 	show_variant(start_variant)
 
 
+## Builds a design and shows it at once, which stops the picture; VariantAsked builds it alongside.
 func show_variant(wanted: StringName) -> void:
+	_yard.call_off()
+	_show(BuiltExhibit.make(wanted, plant))
+
+
+func _show(built: BuiltExhibit) -> void:
 	visit.end()
+	_plant_yard.call_off()
 	if machine != null:
 		viewer.subject_anchor.remove_child(machine)
 		machine.queue_free()
-	design = MachineDesign.of(wanted)
-	machine = design.build()
+	design = built.design
+	machine = built.machine
+	var its_plant := built.plant
+	var drawings := built.drawings
+	var whole := built.whole
+	built.hand_over()
+	built.free()
 	viewer.subject_anchor.add_child(machine)
 	change.set_machine(machine, design)
 	var parts: Array[MachinePart] = []
@@ -128,32 +145,20 @@ func show_variant(wanted: StringName) -> void:
 		parts.append(child)
 	EventBus.emit(MachineEvents.ExhibitShown.new(design))
 	disassembly.set_machine(parts, true)
-	var whole := _merged(disassembly.boxes())
 	_bounds = whole
 	_base_height = whole.position.y
 	_reach = MachinePart.reach_of(whole)
-	visit.set_machine(design.spec as TokamakSpec, _floor_under(_base_height, whole.size.y), _reach)
+	visit.set_machine(design.spec as TokamakSpec, BuiltExhibit.floor_under(_base_height, whole.size.y), _reach)
 	figure.stand_by(_reach)
-	_build_plant(_reach)
+	plant.set_machine(design.id, its_plant)
+	tour.set_machine(its_plant, plant.outlet, machine, design)
+	workings.set_machine(drawings, disassembly)
 	_set_floor(visit.floor_height)
 	assembly.set_machine(design.order)
 	_show_working(disassembly.selected)
 	_zoom = 1.0
 	_snap_frame = true
 	frame(0.0)
-
-
-# Whatever holds on to the plant's parts gets the new ones.
-func _build_plant(reach: float) -> void:
-	_plant_reach = reach
-	plant.set_machine(design.id, reach, design.wall_radius, visit.floor_height)
-	visit.plant_boxes = plant.plant.solid_boxes()
-	tour.set_machine(plant.plant, plant.outlet, machine, design)
-	var drawings := design.workings()
-	var makes_power := EnergySource.by_id(design.id).joules > 0.0
-	drawings.append_array(PowerPlantWorkings.build(plant.plant, plant.spec).filter(
-			func(drawing: PartWorking) -> bool: return makes_power or drawing.part_id != DemoOutlet.ID))
-	workings.set_machine(drawings, disassembly)
 
 
 ## Keeps the whole machine in the part of the window the panel leaves free, unless the tour has the camera.
@@ -192,7 +197,7 @@ func frame(delta: float) -> void:
 	rig.follow_distance = _set_distance
 	rig.orbit_height = _fit_height
 	var underside := _bounds.position.y if swap != null else minf(_base_height, _bounds.position.y)
-	var floor_height := _floor_under(underside, _bounds.size.y)
+	var floor_height := BuiltExhibit.floor_under(underside, _bounds.size.y)
 	if _snap_frame:
 		rig.snap_to_target()
 	# A part that appears waiting below the machine would otherwise drop the floor in one frame.
@@ -224,10 +229,6 @@ func _follow_camera() -> void:
 	_fill.rotation = Vector3(deg_to_rad(-10.0), rig.yaw + 0.5, 0.0)
 
 
-static func _floor_under(underside: float, height: float) -> float:
-	return underside - maxf(height * 0.004, 0.02)
-
-
 static func _merged(boxes: Array[AABB]) -> AABB:
 	var out := boxes[0]
 	for box in boxes:
@@ -249,13 +250,24 @@ func _distance_for(height: float, pitch: float, aspect: float) -> float:
 
 
 func _process(delta: float) -> void:
+	var wider := _plant_yard.collect() as PowerPlant
+	if wider != null:
+		plant.stand_in(wider)
+	var built := _yard.collect() as BuiltExhibit
+	if built != null:
+		if _arrival_mode != -1:
+			EventBus.emit(MachineEvents.ModeAsked.new(_arrival_mode as MachineEvents.Mode))
+		_show(built)
 	if not _on_foot:
 		frame(delta)
 
 
 func _on_variant_asked(event: MachineEvents.VariantAsked) -> void:
-	if event.variant != design.id:
-		show_variant(event.variant)
+	_arrival_mode = event.mode
+	if event.variant == design.id:
+		_yard.call_off()
+	else:
+		_yard.ask(event.variant, BuiltExhibit.make.bind(event.variant, plant))
 
 
 func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
@@ -276,7 +288,8 @@ func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
 	_boxes_stale = true
 	if event.mode != MachineEvents.Mode.CHANGE:
 		figure.stand_by(_reach)
-		_make_room(_reach)
+		_plant_yard.call_off()
+		plant.put_own_back()
 
 
 func _on_swap_changed(_event: MachineEvents.SwapChanged) -> void:
@@ -287,8 +300,10 @@ func _on_swap_changed(_event: MachineEvents.SwapChanged) -> void:
 
 # The plant stands clear of whatever is on show, and a second design can reach further than the first.
 func _make_room(reach: float) -> void:
-	if not is_equal_approx(reach, _plant_reach):
-		_build_plant(reach)
+	if is_equal_approx(reach, plant.plant.machine_radius):
+		_plant_yard.call_off()
+	else:
+		_plant_yard.ask(reach, plant.build_plant.bind(reach, design.wall_radius, visit.floor_height))
 
 
 # On foot the walker has the view: the outside camera and its rig are left as they were.

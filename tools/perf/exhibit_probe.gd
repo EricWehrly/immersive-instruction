@@ -28,6 +28,7 @@ func _run() -> void:
 	for variant in DesignDiff.DESIGNS:
 		if variant != _hall.design.id:
 			EventBus.emit(MachineEvents.VariantAsked.new(variant))
+			await _measure_arrival(str(variant), func() -> bool: return _hall.design.id == variant)
 		for state in STATES + (ITER_STATES if variant == &"iter" else [] as Array[String]):
 			EventBus.emit(MachineEvents.PutBackAsked.new())
 			EventBus.emit(MachineEvents.CutawayAsked.new(state != "assembled"))
@@ -51,6 +52,29 @@ func _run() -> void:
 			await _measure_change()
 
 
+# The longest frames while a machine is built and as it comes on show, which takes a few frames.
+func _measure_arrival(what: String, is_there: Callable) -> void:
+	var start := Time.get_ticks_usec()
+	var last := start
+	var building := 0.0
+	var arriving := 0.0
+	var ready_after := 0.0
+	var frames_after := 0
+	while frames_after < 10:
+		var was_there: bool = is_there.call()
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		if was_there or is_there.call():
+			arriving = maxf(arriving, (now - last) / 1000.0)
+			frames_after += 1
+		else:
+			building = maxf(building, (now - last) / 1000.0)
+			ready_after = (now - start) / 1000.0
+		last = now
+	print("EXHIBIT_PERF: %s arrives | ready after %.0f ms | longest frame while building %.1f ms, as it arrives %.1f ms" % [
+			what, ready_after, building, arriving])
+
+
 # Standing in the chamber, turning on the spot.
 func _measure_on_foot() -> void:
 	EventBus.emit(MachineEvents.PutBackAsked.new())
@@ -64,13 +88,9 @@ func _measure_on_foot() -> void:
 
 # ITER halfway to fission: both machines there, and the plant.
 func _measure_change() -> void:
-	var start := Time.get_ticks_usec()
 	EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.CHANGE))
 	EventBus.emit(MachineEvents.SwapAsked.new(DesignDiff.FISSION))
-	while _hall.change.swap == null:
-		start = Time.get_ticks_usec()
-		await get_tree().process_frame
-	print("EXHIBIT_PERF: fission built beside iter in %.1f ms" % ((Time.get_ticks_usec() - start) / 1000.0))
+	await _measure_arrival("fission beside iter", func() -> bool: return _hall.change.swap != null)
 	EventBus.emit(MachineEvents.PlantAsked.new(true))
 	for i in 5:
 		EventBus.emit(MachineEvents.NextStepAsked.new())

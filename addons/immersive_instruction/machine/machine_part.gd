@@ -17,6 +17,8 @@ var present := true
 var _ghost := 0.0
 var _cut_meshes: Array[MeshInstance3D] = []
 var _cut_shapes: Array[CollisionShape3D] = []
+var _hulls: Array[PackedVector3Array] = []
+var _cut_hulls: Array[PackedVector3Array] = []
 
 
 static func make(part_id: StringName, node_name: String = "", moves: Vector3 = Vector3.ZERO) -> MachinePart:
@@ -56,14 +58,28 @@ func add_mesh(mesh: Mesh, material: Material, angle: float = 0.0, cut: bool = fa
 	return instance
 
 
+## A clickable block. Its shape is made once the part is in the scene: parts are built on a worker thread, and
+## there each physics shape would wait for the main thread's next physics tick.
 func add_hull(points: PackedVector3Array, cut: bool = false) -> void:
+	(_cut_hulls if cut else _hulls).append(points)
+
+
+func _ready() -> void:
+	for points in _hulls:
+		_add_shape(points)
+	for points in _cut_hulls:
+		_cut_shapes.append(_add_shape(points))
+	_hulls.clear()
+	_cut_hulls.clear()
+
+
+func _add_shape(points: PackedVector3Array) -> CollisionShape3D:
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = points
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
 	add_child(collider)
-	if cut:
-		_cut_shapes.append(collider)
+	return collider
 
 
 func mesh_instances() -> Array[MeshInstance3D]:

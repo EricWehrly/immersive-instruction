@@ -18,7 +18,8 @@ func after_each() -> void:
 
 
 func _show(variant: StringName) -> void:
-	_hall.panel.variant_buttons[variant].pressed.emit()
+	if _hall.design.id != variant:
+		_hall.show_variant(variant)
 	await wait_physics_frames(2)
 
 

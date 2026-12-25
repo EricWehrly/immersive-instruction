@@ -49,7 +49,7 @@ func _mode(mode: MachineEvents.Mode) -> void:
 
 
 func _design(variant: StringName) -> void:
-	(_hall.panel.variant_buttons[variant] as Button).pressed.emit()
+	_hall.show_variant(variant)
 	await wait_process_frames(2)
 
 

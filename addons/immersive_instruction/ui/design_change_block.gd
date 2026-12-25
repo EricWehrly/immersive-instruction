@@ -56,14 +56,12 @@ func _ask_target(id: StringName) -> void:
 	EventBus.emit(MachineEvents.SwapAsked.new(id))
 
 
-# The mode first: the new machine then arrives ready to take apart, as if it had been picked directly.
+# After the last step the new machine arrives ready to take apart, as if it had been picked directly.
 func _ask_next() -> void:
 	if not _is_last:
 		EventBus.emit(MachineEvents.NextStepAsked.new())
 		return
-	var to := _to
-	EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.TAKE_APART))
-	EventBus.emit(MachineEvents.VariantAsked.new(to))
+	EventBus.emit(MachineEvents.VariantAsked.new(_to, MachineEvents.Mode.TAKE_APART))
 
 
 func _ask_back() -> void:

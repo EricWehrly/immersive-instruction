@@ -15,13 +15,12 @@ const FALLEN := 5.0
 var on_foot := false
 var place := MachineEvents.Place.HALL
 var walker: FirstPersonWalker
-## What a person on foot cannot walk through besides the machine, in the hall's space.
-var plant_boxes: Array[AABB] = []
 var floor_height := 0.0
 ## What the last start spent making things solid.
 var solids_msec := 0.0
 
 var _disassembly: MachineDisassembly
+var _plant: PowerPlantDisplay
 var _spec: TokamakSpec
 var _radius := 0.0
 var _plan: TokamakWalkPlan
@@ -34,8 +33,9 @@ var _fading: Tween
 var _deck_material := StandardMaterial3D.new()
 
 
-func _init(disassembly: MachineDisassembly) -> void:
+func _init(disassembly: MachineDisassembly, plant: PowerPlantDisplay) -> void:
 	_disassembly = disassembly
+	_plant = plant
 	_deck_material.albedo_color = Color(0.2, 0.2, 0.2)
 	_deck_material.roughness = 0.9
 
@@ -170,7 +170,7 @@ func _build_solids() -> void:
 			if not _shapes.has(mesh.mesh):
 				_shapes[mesh.mesh] = mesh.mesh.create_trimesh_shape()
 			_body(_shapes[mesh.mesh], mesh.global_transform)
-	for box in plant_boxes:
+	for box in _plant.plant.solid_boxes():
 		var block := BoxShape3D.new()
 		block.size = box.size
 		_body(block, Transform3D(Basis.IDENTITY, box.get_center()))

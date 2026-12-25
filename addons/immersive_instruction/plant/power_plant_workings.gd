@@ -1,12 +1,12 @@
 class_name PowerPlantWorkings
 extends RefCounted
 ## What flows at each stop of the power plant, as sheaths of running dashes round the plant's own pipes and
-## cable. Current, steam and water are shades of the amber the magnets' currents are drawn in.
+## cable. What carries power is a shade of the amber the magnets' currents are drawn in; water going back is blue.
 
 const CURRENT := Color(1.0, 0.74, 0.12)
 const STEAM := Color(1.0, 0.86, 0.62)
 const HOT_WATER := Color(1.0, 0.46, 0.1)
-const RETURN_WATER := Color(0.75, 0.42, 0.2)
+const RETURN_WATER := Color(0.35, 0.75, 1.0)
 const SIDES := 16
 ## How much wider than its pipe a sheath is, so that its flat sides clear the pipe's.
 const CLEARANCE := 1.06
