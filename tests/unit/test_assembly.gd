@@ -9,7 +9,9 @@ var _hall: ExhibitHall
 func before_each() -> void:
 	_hall = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(_hall)
+	EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.BUILD))
 	await wait_process_frames(2)
+	_settle()
 
 
 func _part(id: StringName) -> MachinePart:
@@ -41,8 +43,8 @@ func _next(times: int = 1) -> void:
 	_settle()
 
 
-func _mode(building: bool) -> void:
-	(_hall.panel.mode_buttons[building] as Button).pressed.emit()
+func _mode(mode: MachineEvents.Mode) -> void:
+	(_hall.panel.mode_buttons[mode] as Button).pressed.emit()
 	_settle()
 
 
@@ -51,7 +53,7 @@ func _design(variant: StringName) -> void:
 	await wait_process_frames(2)
 
 
-func test_opens_building_with_the_plasma_and_the_first_coils_waiting() -> void:
+func test_building_starts_with_the_plasma_and_the_first_coils_waiting() -> void:
 	assert_true(_hall.assembly.building)
 	assert_eq(_present(), [TOROIDAL, &"tokamak.plasma"] as Array[StringName])
 	assert_eq(_hall.assembly.waiting(), TOROIDAL)
@@ -85,7 +87,7 @@ func test_what_is_in_is_seen_whole_except_as_the_next_part_goes_through_it() -> 
 				break
 	assert_eq(_clear(), [] as Array[StringName], "finished")
 	assert_has(went_through, TOROIDAL)
-	_mode(false)
+	_mode(MachineEvents.Mode.TAKE_APART)
 	_hall.disassembly.set_out(SOLENOID, true)
 	_settle()
 	assert_eq(_clear(), [&"tokamak.cryostat"] as Array[StringName], "taken apart, it stays clear")
@@ -157,7 +159,7 @@ func test_clicking_a_part_that_is_in_only_describes_it_until_taking_apart() -> v
 	assert_eq(_hall.disassembly.selected, TOROIDAL)
 	assert_eq(_hall.disassembly.progress_of(TOROIDAL), 0.0)
 	assert_eq(_hall.assembly.step, 2)
-	_mode(false)
+	_mode(MachineEvents.Mode.TAKE_APART)
 	_part(TOROIDAL).activate()
 	_settle()
 	assert_eq(_hall.disassembly.progress_of(TOROIDAL), 1.0)
@@ -165,7 +167,7 @@ func test_clicking_a_part_that_is_in_only_describes_it_until_taking_apart() -> v
 
 func test_taking_apart_shows_it_all_and_building_returns_to_the_step() -> void:
 	_next(2)
-	_mode(false)
+	_mode(MachineEvents.Mode.TAKE_APART)
 	assert_eq(_present().size(), 8)
 	for id in _present():
 		assert_eq(_hall.disassembly.progress_of(id), 0.0)
@@ -174,7 +176,7 @@ func test_taking_apart_shows_it_all_and_building_returns_to_the_step() -> void:
 	assert_true(_hall.panel.numbers.visible)
 	_hall.panel.spread_slider.value = 1.0
 	_settle()
-	_mode(true)
+	_mode(MachineEvents.Mode.BUILD)
 	assert_eq(_hall.assembly.step, 3)
 	assert_eq(_present().size(), 4)
 	assert_eq(_hall.disassembly.spread_asked, 0.0)

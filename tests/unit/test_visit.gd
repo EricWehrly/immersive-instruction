@@ -89,7 +89,7 @@ func test_leaving_gives_back_the_take_apart_state_and_the_view() -> void:
 func test_leaving_gives_back_the_build_step() -> void:
 	for variant in VARIANTS:
 		await _show(variant)
-		_hall.panel.mode_buttons[true].pressed.emit()
+		_hall.panel.mode_buttons[MachineEvents.Mode.BUILD].pressed.emit()
 		EventBus.emit(MachineEvents.NextStepAsked.new())
 		EventBus.emit(MachineEvents.NextStepAsked.new())
 		var step := _hall.assembly.step
@@ -117,7 +117,7 @@ func test_the_figure_is_person_sized_and_gone_on_foot() -> void:
 		assert_almost_eq(figure.get_aabb().size.y, ScaleFigure.HEIGHT_M, 0.001)
 		assert_almost_eq(figure.global_position.y + figure.get_aabb().position.y,
 				_hall._floor.position.y + ExhibitHall.FLOOR_HALF_THICKNESS, 0.001, "%s feet on the floor" % variant)
-		_hall.panel.mode_buttons[true].pressed.emit()
+		_hall.panel.mode_buttons[MachineEvents.Mode.BUILD].pressed.emit()
 		while true:
 			for step in 30:
 				_hall.disassembly.step(0.1)
@@ -127,7 +127,7 @@ func test_the_figure_is_person_sized_and_gone_on_foot() -> void:
 			if _hall.assembly.waiting() == &"":
 				break
 			EventBus.emit(MachineEvents.NextStepAsked.new())
-		_hall.panel.mode_buttons[false].pressed.emit()
+		_hall.panel.mode_buttons[MachineEvents.Mode.TAKE_APART].pressed.emit()
 		await _walk_to(MachineEvents.Place.HALL)
 		assert_false(figure.is_visible_in_tree())
 		EventBus.emit(MachineEvents.VisitEndAsked.new())

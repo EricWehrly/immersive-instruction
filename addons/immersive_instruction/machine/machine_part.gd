@@ -73,6 +73,27 @@ func mesh_instances() -> Array[MeshInstance3D]:
 	return out
 
 
+## Whether it goes anywhere when taken out: the plasma does not.
+func can_move() -> bool:
+	return travel != Vector3.ZERO or pieces().any(func(piece: MachinePart) -> bool: return piece.can_move())
+
+
+## One box for each set of pieces that rises or falls together, where they are now, cut-away meshes
+## included.
+func boxes() -> Array[AABB]:
+	var by_rise: Dictionary[float, AABB] = {}
+	for mesh in mesh_instances():
+		var rise: float = (mesh.get_parent() as MachinePart).travel.y
+		var box := mesh.global_transform * mesh.get_aabb()
+		by_rise[rise] = by_rise[rise].merge(box) if by_rise.has(rise) else box
+	return by_rise.values()
+
+
+## How far a box reaches from the machine's axis.
+static func reach_of(box: AABB) -> float:
+	return maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z))
+
+
 func set_progress(progress: float) -> void:
 	var parts := pieces()
 	if parts.is_empty():

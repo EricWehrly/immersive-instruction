@@ -15,6 +15,8 @@ const FALLEN := 5.0
 var on_foot := false
 var place := MachineEvents.Place.HALL
 var walker: FirstPersonWalker
+## What a person on foot cannot walk through besides the machine, in the hall's space.
+var plant_boxes: Array[AABB] = []
 var floor_height := 0.0
 ## What the last start spent making things solid.
 var solids_msec := 0.0
@@ -59,6 +61,7 @@ func _ready() -> void:
 
 
 ## `floor_under` and `radius` describe the whole, assembled machine.
+## Without a `spec` there is nothing laid out to walk through.
 func set_machine(spec: TokamakSpec, floor_under: float, radius: float) -> void:
 	_spec = spec
 	floor_height = floor_under
@@ -67,6 +70,8 @@ func set_machine(spec: TokamakSpec, floor_under: float, radius: float) -> void:
 
 
 func start(wanted: MachineEvents.Place) -> void:
+	if _spec == null:
+		return
 	if not on_foot:
 		_saved = _disassembly.state()
 		_disassembly.show_finished()
@@ -107,13 +112,13 @@ func describe_aim() -> void:
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
 	var space := get_world_3d().direct_space_state
-	var plasma: MachinePart
+	var plasma: InteractiveViewerPart
 	var hit := space.intersect_ray(query)
-	while not hit.is_empty() and (hit["collider"] as MachinePart).id == PLASMA:
+	while not hit.is_empty() and (hit["collider"] as InteractiveViewerPart).id == PLASMA:
 		plasma = hit["collider"]
 		query.exclude = query.exclude + [hit["rid"]]
 		hit = space.intersect_ray(query)
-	var part: MachinePart = plasma if hit.is_empty() else hit["collider"]
+	var part: InteractiveViewerPart = plasma if hit.is_empty() else hit["collider"]
 	if part != null:
 		part.activate()
 
@@ -165,6 +170,10 @@ func _build_solids() -> void:
 			if not _shapes.has(mesh.mesh):
 				_shapes[mesh.mesh] = mesh.mesh.create_trimesh_shape()
 			_body(_shapes[mesh.mesh], mesh.global_transform)
+	for box in plant_boxes:
+		var block := BoxShape3D.new()
+		block.size = box.size
+		_body(block, Transform3D(Basis.IDENTITY, box.get_center()))
 	for deck in _plan.decks:
 		_build_deck(deck)
 	for spec in _plan.lights:

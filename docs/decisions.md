@@ -31,3 +31,5 @@ Newest last. "By default" means Claude chose it and you can overturn it.
 | 2026-12-25 | Anything past the machine's wall is labelled as what a power plant would add | default | No tokamak has ever made electricity |
 | 2026-12-25 | ITER and the spherical design are drawn at matched size while one turns into the other | default | They differ five times in size, so swapped parts would be specks |
 | 2026-12-25 | The voice runs on the graphics card | default | First words in 0.2 s against 3 s on the CPU, for 1 GB of its memory. To be measured again with a headset |
+| 2026-12-25 | Turning one design into another is a fourth mode, Change; nothing runs and nobody walks while parts are changing | default | Two machines stand in one place then, and neither is whole |
+| 2026-12-25 | The fission reactor cannot be walked in yet | default | The decks and the way in are made for a ring; a core about 3 m across under water needs its own |

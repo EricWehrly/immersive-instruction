@@ -10,7 +10,7 @@ func _scene() -> void:
 	_hall = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(_hall)
 	await wait_process_frames(2)
-	EventBus.emit(MachineEvents.ModeAsked.new(false))
+	EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.TAKE_APART))
 	_settle()
 
 
@@ -183,7 +183,7 @@ func test_a_part_is_drawn_working_only_while_it_is_home() -> void:
 
 func test_building_draws_particles_only_once_a_magnet_holds_them() -> void:
 	await _scene()
-	EventBus.emit(MachineEvents.ModeAsked.new(true))
+	EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.BUILD))
 	_hall.workings.show_for([&"tokamak.plasma"] as Array[StringName])
 	_settle()
 	assert_eq(_drawn(), [] as Array[StringName], "the plasma alone")

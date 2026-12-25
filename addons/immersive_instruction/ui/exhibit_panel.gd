@@ -1,7 +1,7 @@
 class_name ExhibitPanel
 extends CanvasLayer
-## The side panel: mode and design, the build steps or the take-apart controls with the design's numbers,
-## and the selected part's text. It only raises MachineEvents and shows what MachineEvents report.
+## The side panel: mode and design, the power trace, the build steps or the take-apart controls with the
+## design's numbers, and the selected part's text. It only raises MachineEvents and shows what MachineEvents report.
 
 const WIDTH := 440.0
 const COLORS := {
@@ -15,11 +15,15 @@ const COLORS := {
 	"hover": Color(0.16, 0.19, 0.25),
 	"disabled": Color(0.4, 0.43, 0.48),
 }
-const VARIANT_LABELS := {&"iter": "ITER", &"sparc": "SPARC", &"spherical": "Spherical"}
-## Keyed by MachineEvents.ModeAsked.building.
-const MODE_LABELS := {true: "Build it", false: "Take it apart"}
-## Shown while nothing is selected.
-const WHOLE_MACHINE := &"tokamak"
+const VARIANT_LABELS := {&"iter": "ITER", &"sparc": "SPARC", &"spherical": "Spherical",
+	&"fission": "Fission"}
+const MODE_LABELS := {
+	MachineEvents.Mode.TRACE: "Trace power",
+	MachineEvents.Mode.BUILD: "Build",
+	MachineEvents.Mode.TAKE_APART: "Take apart",
+	MachineEvents.Mode.CHANGE: "Change",
+}
+const LOOK_HINT := "Drag to look round, scroll to zoom."
 
 var mode_buttons: Dictionary = {}
 var variant_buttons: Dictionary = {}
@@ -30,6 +34,9 @@ var back_button := Button.new()
 var spread_slider := HSlider.new()
 var put_back_button := Button.new()
 var cutaway_check := CheckButton.new()
+var plant_check := CheckButton.new()
+var trace_block := PowerTraceBlock.new()
+var change_block := DesignChangeBlock.new()
 var title_label := Label.new()
 var part_title := Label.new()
 var part_text := Label.new()
@@ -37,6 +44,7 @@ var numbers := GridContainer.new()
 var walk_button := Button.new()
 var visit_block := VisitBlock.new()
 
+var _design: MachineDesign
 var _frame := PanelContainer.new()
 
 var _part_scroll := ScrollContainer.new()
@@ -52,6 +60,7 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.DisassemblyChanged, _on_disassembly_changed)
 	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
+	EventBus.subscribe(MachineEvents.PlantChanged, _on_plant_changed)
 
 
 func _exit_tree() -> void:
@@ -60,6 +69,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.DisassemblyChanged, _on_disassembly_changed)
 	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
+	EventBus.unsubscribe(MachineEvents.PlantChanged, _on_plant_changed)
 
 
 func _ready() -> void:
@@ -82,15 +92,22 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
 
-	column.add_child(_choices(MODE_LABELS, mode_buttons, _ask_mode))
+	column.add_child(choices(MODE_LABELS, mode_buttons, _ask_mode))
 	_heading(title_label, 26)
 	column.add_child(title_label)
-	column.add_child(_choices(VARIANT_LABELS, variant_buttons, _ask_variant))
+	column.add_child(choices(VARIANT_LABELS, variant_buttons, _ask_variant))
 	walk_button.text = "Walk"
 	walk_button.focus_mode = Control.FOCUS_NONE
+	walk_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	walk_button.pressed.connect(_ask_walk)
-	column.add_child(walk_button)
+	var places := HBoxContainer.new()
+	places.add_child(walk_button)
+	_set_up_check(plant_check, "Power plant", _ask_plant)
+	places.add_child(plant_check)
+	column.add_child(places)
 
+	column.add_child(trace_block)
+	column.add_child(change_block)
 	_build_box.add_theme_constant_override("separation", 8)
 	column.add_child(_build_box)
 	progress_label.theme_type_variation = UiBaseTheme.NOTE
@@ -108,7 +125,7 @@ func _ready() -> void:
 	back_button.pressed.connect(_ask_step_back)
 	_build_box.add_child(back_button)
 	var story := Label.new()
-	story.text = "This order tells the story. A real tokamak goes together differently."
+	story.text = "This order tells the story. The real one goes together differently."
 	story.theme_type_variation = UiBaseTheme.NOTE
 	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_box.add_child(story)
@@ -124,13 +141,8 @@ func _ready() -> void:
 	put_back_button.focus_mode = Control.FOCUS_NONE
 	put_back_button.pressed.connect(_ask_put_back)
 	actions.add_child(put_back_button)
-	cutaway_check.text = "Cut away the front"
-	cutaway_check.focus_mode = Control.FOCUS_NONE
-	# The theme fills a pressed button with the accent, under text of nearly the same colour.
-	for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
-		cutaway_check.add_theme_color_override(state, COLORS["accent_text"])
+	_set_up_check(cutaway_check, "Cut away the front", _ask_cutaway)
 	cutaway_check.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	cutaway_check.toggled.connect(_ask_cutaway)
 	actions.add_child(cutaway_check)
 	column.add_child(actions)
 	column.add_child(MachineRunControl.new())
@@ -155,8 +167,8 @@ func _ready() -> void:
 	column.add_child(_hint)
 
 
-# A row of buttons of which one is down, one for each key of `labels`, kept in `into`.
-func _choices(labels: Dictionary, into: Dictionary, ask: Callable) -> HBoxContainer:
+## A row of buttons of which one is down, one for each key of `labels`, kept in `into`.
+static func choices(labels: Dictionary, into: Dictionary, ask: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var group := ButtonGroup.new()
 	for key: Variant in labels:
@@ -173,9 +185,18 @@ func _choices(labels: Dictionary, into: Dictionary, ask: Callable) -> HBoxContai
 
 
 # set_pressed_no_signal does not release the rest of a ButtonGroup.
-func _show_choice(buttons: Dictionary, chosen: Variant) -> void:
+static func show_choice(buttons: Dictionary, chosen: Variant) -> void:
 	for key: Variant in buttons:
 		buttons[key].set_pressed_no_signal(key == chosen)
+
+
+func _set_up_check(check: CheckButton, label: String, ask: Callable) -> void:
+	check.text = label
+	check.focus_mode = Control.FOCUS_NONE
+	# The theme fills a pressed button with the accent, under text of nearly the same colour.
+	for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		check.add_theme_color_override(state, COLORS["accent_text"])
+	check.toggled.connect(ask)
 
 
 func _heading(label: Label, size: int) -> void:
@@ -184,8 +205,16 @@ func _heading(label: Label, size: int) -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
-func _ask_mode(building: bool) -> void:
-	EventBus.emit(MachineEvents.ModeAsked.new(building))
+func _ask_mode(mode: MachineEvents.Mode) -> void:
+	EventBus.emit(MachineEvents.ModeAsked.new(mode))
+
+
+func _ask_plant(on: bool) -> void:
+	EventBus.emit(MachineEvents.PlantAsked.new(on))
+
+
+func _on_plant_changed(event: MachineEvents.PlantChanged) -> void:
+	plant_check.set_pressed_no_signal(event.shown)
 
 
 func _ask_walk() -> void:
@@ -198,7 +227,7 @@ func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:
 
 func _ask_step() -> void:
 	if _complete:
-		_ask_mode(false)
+		_ask_mode(MachineEvents.Mode.TAKE_APART)
 	else:
 		EventBus.emit(MachineEvents.NextStepAsked.new())
 
@@ -224,12 +253,14 @@ func _ask_cutaway(on: bool) -> void:
 
 
 func _on_exhibit_shown(event: MachineEvents.ExhibitShown) -> void:
-	title_label.text = event.title
-	_show_choice(variant_buttons, event.variant)
+	_design = event.design
+	title_label.text = _design.spec.title
+	show_choice(variant_buttons, _design.id)
+	walk_button.tooltip_text = "" if _design.can_walk else "Only the tokamaks can be walked through so far."
 	for child in numbers.get_children():
 		numbers.remove_child(child)
 		child.queue_free()
-	for row in event.numbers:
+	for row in _design.spec.key_numbers():
 		var label := Label.new()
 		label.text = row["label"]
 		label.theme_type_variation = UiBaseTheme.NOTE
@@ -241,32 +272,39 @@ func _on_exhibit_shown(event: MachineEvents.ExhibitShown) -> void:
 
 
 func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
-	_show_choice(mode_buttons, event.building)
-	_build_box.visible = event.building
+	var building := event.mode == MachineEvents.Mode.BUILD
+	var apart := event.mode == MachineEvents.Mode.TAKE_APART
+	var changing := event.mode == MachineEvents.Mode.CHANGE
+	show_choice(mode_buttons, event.mode)
+	walk_button.disabled = changing or not _design.can_walk
+	_build_box.visible = building
 	for control: Control in [spread_slider, put_back_button, _numbers_rule, numbers]:
-		control.visible = not event.building
-	_hint.text = ("Click the waiting part to put it in." if event.building else "Click a part to pull it out.") \
-			+ " Drag to look round, scroll to zoom."
+		control.visible = apart
+	for check: CheckButton in [cutaway_check, plant_check]:
+		check.visible = building or apart or changing
+	_hint.text = LOOK_HINT
+	if apart:
+		_hint.text = "Click a part to pull it out. " + LOOK_HINT
 	_complete = event.waiting == &""
 	progress_label.text = "%d of %d parts in" % [event.step, event.total]
 	back_button.disabled = event.step <= 1
-	if not event.building:
+	if not building:
 		return
 	if _complete:
 		need_label.text = "The machine is complete."
-		step_button.text = MODE_LABELS[false]
-		_hint.text = "Drag to look round, scroll to zoom."
+		step_button.text = "Take it apart"
 		return
+	_hint.text = "Click the waiting part to put it in. " + LOOK_HINT
 	var next := KnowledgeEntry.load_entry(event.waiting)
 	need_label.text = next.need
 	# With one part in there is no problem yet to have solved: its own line opens the story.
 	if event.step == 1:
-		need_label.text = "%s\n\n%s" % [KnowledgeEntry.load_entry(&"tokamak.plasma").need, next.need]
+		need_label.text = "%s\n\n%s" % [KnowledgeEntry.load_entry(_design.heart).need, next.need]
 	step_button.text = "Put in the %s" % next.title.to_lower()
 
 
 func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
-	var id := event.id if event.id != &"" else WHOLE_MACHINE
+	var id := event.id if event.id != &"" else _design.whole
 	var entry := KnowledgeEntry.load_entry(id)
 	part_title.text = entry.title if entry != null else String(id)
 	part_text.text = entry.text if entry != null else ""

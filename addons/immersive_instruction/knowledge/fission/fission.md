@@ -16,4 +16,4 @@ A fission reactor splits heavy atoms. Each split gives off heat, and the neutron
 
 This one is a pressurised-water reactor, the most common kind. Hot water from it boils a second lot of water, and that steam turns a turbine. About a third of the heat ends up as electricity.
 
-The sizes follow a real design, the AP1000, where a figure has been published, and are estimates where not. The pumps, pipe loops, pressuriser and steam generators are left out.
+The sizes follow a real design, the AP1000, where a figure has been published, and are estimates where not. The pumps and the pressuriser are left out. The steam generators stand in the power plant beside it.

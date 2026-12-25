@@ -45,3 +45,5 @@ func test_every_cue_the_code_plays_is_in_the_map() -> void:
 			found += 1
 			assert_true(map.cues.has(hit.get_string(1)), "%s plays %s" % [path, hit.get_string(1)])
 	assert_gt(found, 0, "the monitor plays its own")
+	for id in MachineSounds.LOOPS:
+		assert_true(map.cues.has(MachineSounds.LOOPS[id]), "%s runs with %s" % [id, MachineSounds.LOOPS[id]])

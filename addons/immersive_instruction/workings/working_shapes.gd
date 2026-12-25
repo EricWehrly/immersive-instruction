@@ -8,7 +8,8 @@ const CURRENT := preload("res://addons/immersive_instruction/workings/shaders/fl
 
 
 ## One tube per path, in one mesh. `dashes` holds a Vector2 per path: the dash count at its start and end.
-static func tubes(paths: Array[PackedVector3Array], dashes: PackedVector2Array, radius: float) -> ArrayMesh:
+static func tubes(paths: Array[PackedVector3Array], dashes: PackedVector2Array, radius: float,
+		sides: int = TUBE_SIDES) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -30,17 +31,17 @@ static func tubes(paths: Array[PackedVector3Array], dashes: PackedVector2Array, 
 			across = flat.normalized()
 			var up := ahead.cross(across)
 			var u := lerpf(dashes[p].x, dashes[p].y, along / maxf(total, 0.0001))
-			for side in TUBE_SIDES:
-				var angle := TAU * side / TUBE_SIDES
+			for side in sides:
+				var angle := TAU * side / sides
 				var normal := across * cos(angle) + up * sin(angle)
 				vertices.append(path[i] + normal * radius)
 				normals.append(normal)
 				uvs.append(Vector2(u, 0.0))
 		for i in path.size() - 1:
-			for side in TUBE_SIDES:
-				var a := base + i * TUBE_SIDES + side
-				var b := base + i * TUBE_SIDES + (side + 1) % TUBE_SIDES
-				indices.append_array(PackedInt32Array([a, a + TUBE_SIDES, b, b, a + TUBE_SIDES, b + TUBE_SIDES]))
+			for side in sides:
+				var a := base + i * sides + side
+				var b := base + i * sides + (side + 1) % sides
+				indices.append_array(PackedInt32Array([a, a + sides, b, b, a + sides, b + sides]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices

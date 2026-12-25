@@ -179,7 +179,7 @@ func test_each_stop_sees_its_subject() -> void:
 	for variant in TokamakSpec.VARIANTS:
 		var scene := _scene(variant)
 		var plant: PowerPlant = scene.plant
-		var stations := PowerTrace.stations(plant, scene.outlet, scene.machine)
+		var stations := PowerTrace.stations(plant, scene.outlet, scene.machine, MachineDesign.of(variant))
 		var ids: Array[StringName] = []
 		for station in stations:
 			ids.append(station.id)

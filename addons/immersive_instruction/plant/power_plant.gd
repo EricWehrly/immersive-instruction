@@ -22,6 +22,14 @@ func part(id: StringName) -> InteractiveViewerPart:
 	return get_node_or_null(String(id).replace(".", "_")) as InteractiveViewerPart
 
 
+## Everything a visitor cannot walk through, walls included.
+func solid_boxes() -> Array[AABB]:
+	var out := wall_boxes.duplicate()
+	for id in boxes:
+		out.append_array(boxes[id])
+	return out
+
+
 ## The box round everything one id covers.
 func bounds_of(id: StringName) -> AABB:
 	var out: AABB = boxes[id][0]

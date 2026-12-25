@@ -1,9 +1,12 @@
 class_name MachineAssembly
 extends Node
-## Building a machine up one part at a time: the order, how many parts are in, and what that makes of each
-## part in the disassembly (in, waiting outside, or not here yet).
+## The mode, and building a machine up one part at a time: the order, how many parts are in, and what that
+## makes of each part in the disassembly (in, waiting outside, or not here yet).
 
-var building := true
+var mode := MachineEvents.Mode.TRACE
+var building: bool:
+	get:
+		return mode == MachineEvents.Mode.BUILD
 ## How many parts are in while building, the first included. Kept while taking apart and across designs.
 var step := 1
 
@@ -47,8 +50,8 @@ func waiting() -> StringName:
 
 
 func _apply(at_once: bool) -> void:
-	_disassembly.click_toggles = not building
-	_disassembly.clear_at_rest = not building
+	_disassembly.click_toggles = mode == MachineEvents.Mode.TAKE_APART
+	_disassembly.clear_at_rest = mode == MachineEvents.Mode.TAKE_APART
 	_disassembly.put_together()
 	var next := waiting()
 	for part in _disassembly.parts():
@@ -60,37 +63,33 @@ func _apply(at_once: bool) -> void:
 		_disassembly.select(_order[step - 1])
 	# Moves what was sent somewhere at once, so that whoever hears the event reads true positions.
 	_disassembly.step(0.0)
-	EventBus.emit(MachineEvents.AssemblyChanged.new(building, step, _order.size(), next))
+	EventBus.emit(MachineEvents.AssemblyChanged.new(mode, step, _order.size(), next))
 
 
-func _go(to: int, action: StringName) -> void:
-	if not building or to < 1 or to > _order.size() or to == step:
+func _go(to: int) -> void:
+	if not building or to < 1 or to > _order.size():
 		return
-	var moved := _order[maxi(to, step) - 1]
 	step = to
 	_apply(false)
-	for part in _disassembly.parts():
-		if part.id == moved:
-			EventBus.emit(WorldInteraction.new(action, part, part.global_position))
 
 
 func _on_mode_asked(event: MachineEvents.ModeAsked) -> void:
-	if event.building != building:
-		building = event.building
+	if event.mode != mode:
+		mode = event.mode
 		_apply(false)
 
 
 func _on_next_step_asked(_event: MachineEvents.NextStepAsked) -> void:
-	_go(step + 1, WorldInteraction.CLOSE)
+	_go(step + 1)
 
 
 func _on_step_back_asked(_event: MachineEvents.StepBackAsked) -> void:
-	_go(step - 1, WorldInteraction.OPEN)
+	_go(step - 1)
 
 
 func _on_part_activated(event: InteractivePartActivated) -> void:
 	if not _on_foot and event.part.id == waiting():
-		_go(step + 1, WorldInteraction.CLOSE)
+		_go(step + 1)
 
 
 func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:

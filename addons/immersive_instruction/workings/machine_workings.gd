@@ -11,7 +11,7 @@ var _workings: Array[PartWorking] = []
 var _machine: MachineDisassembly
 var _asked: Array[StringName] = []
 var _eases: Dictionary = {}
-var _captions := PackedStringArray()
+var _shown: Array[StringName] = []
 
 
 func _enter_tree() -> void:
@@ -50,10 +50,12 @@ func _process(delta: float) -> void:
 
 
 func step(delta: float) -> void:
+	var shown: Array[StringName] = []
 	var captions := PackedStringArray()
 	for working in _workings:
-		var wanted := working.part_id in _asked and _is_home(working.part_id) and working.needs.all(_is_home)
+		var wanted := working.part_id in _asked and _is_ready(working)
 		if wanted:
+			shown.append(working.part_id)
 			captions.append(working.caption)
 		var target := 1.0 if wanted else 0.0
 		if working.strength == target:
@@ -64,9 +66,15 @@ func step(delta: float) -> void:
 			ease_state.reset()
 			next = target
 		working.set_strength(next)
-	if captions != _captions:
-		_captions = captions
-		EventBus.emit(MachineEvents.WorkingsChanged.new(captions))
+	if shown != _shown:
+		_shown = shown
+		EventBus.emit(MachineEvents.WorkingsChanged.new(shown, captions))
+
+
+func _is_ready(working: PartWorking) -> bool:
+	if working.drawn_on != null:
+		return working.drawn_on.is_visible_in_tree()
+	return _is_home(working.part_id) and working.needs.all(_is_home)
 
 
 func _is_home(part_id: StringName) -> bool:

@@ -25,9 +25,16 @@ var _at_ease := MotionEase.new()
 var _matched := 1.0
 var _true_size := false
 var _scale_ease := MotionEase.new()
+## Every part's boxes while it is home, at true size.
+var _home: Dictionary[MachinePart, Array] = {}
+var _from_reach := 0.0
+var _to_reach := 0.0
+## Parts away from home, so that leaving and coming home are each told of once.
+var _away: Dictionary[MachinePart, bool] = {}
 
 
-## Takes the two machines as its own, the first on show.
+## Takes the two machines, both assembled, the first on show. One that already stands somewhere stays there
+## and is not freed with this.
 func make(from_root: Node3D, to_root: Node3D, steps: Array[DesignDiffStep]) -> void:
 	_from = from_root
 	_to = to_root
@@ -38,6 +45,8 @@ func make(from_root: Node3D, to_root: Node3D, steps: Array[DesignDiffStep]) -> v
 	var from_radius := _major_radius(_from)
 	var to_radius := _major_radius(_to)
 	_matched = from_radius / to_radius if from_radius > 0.0 and to_radius > 0.0 else 1.0
+	_from_reach = _keep_home(_from)
+	_to_reach = _keep_home(_to)
 	set_step(0, true)
 
 
@@ -63,6 +72,44 @@ func settle_true_size() -> void:
 		_true_size = true
 
 
+## Size the second machine is drawn at once everything has settled.
+func asked_scale() -> float:
+	return 1.0 if _true_size else _matched
+
+
+## The boxes of the parts in place once the step asked for is done, as they will be drawn.
+func boxes() -> Array[AABB]:
+	var left: Array[StringName] = []
+	var arrived: Array[StringName] = []
+	for i in _asked:
+		left.append(_steps[i].leaves)
+		arrived.append(_steps[i].arrives)
+	var out: Array[AABB] = []
+	for part: MachinePart in _from.get_children():
+		if part.id not in left:
+			out.append_array(_home[part])
+	for part: MachinePart in _to.get_children():
+		if part.id in arrived:
+			for box: AABB in _home[part]:
+				out.append(AABB(box.position * asked_scale(), box.size * asked_scale()))
+	return out
+
+
+## The farthest from the axis that either machine is drawn at any step.
+func widest_reach() -> float:
+	return maxf(_from_reach, _to_reach * maxf(_matched, 1.0))
+
+
+## How far from the axis the machine reaches now, going from the first to the second with the steps.
+func shown_reach() -> float:
+	return lerpf(_from_reach, _to_reach * shown_scale, _share())
+
+
+## How big to draw a person beside it: true to the first machine at the start and to the second at the end.
+func person_scale() -> float:
+	return pow(shown_scale, _share())
+
+
 func set_cutaway(on: bool) -> void:
 	for machine: Node3D in [_from, _to]:
 		for part: MachinePart in machine.get_children():
@@ -70,26 +117,36 @@ func set_cutaway(on: bool) -> void:
 
 
 func is_settled() -> bool:
-	return _at == _asked and shown_scale == _scale_asked()
+	return _at == _asked and shown_scale == asked_scale()
 
 
 func advance(delta: float) -> void:
 	if is_settled():
 		return
 	_at = _approach(_at_ease, _at, _asked, STEP_RATE, delta)
-	shown_scale = _approach(_scale_ease, shown_scale, _scale_asked(), SCALE_RATE, delta)
-	_apply()
+	shown_scale = _approach(_scale_ease, shown_scale, asked_scale(), SCALE_RATE, delta)
+	_apply(true)
 
 
 func _process(delta: float) -> void:
 	advance(delta)
 
 
-func _scale_asked() -> float:
-	return 1.0 if _true_size else _matched
+func _share() -> float:
+	return _at / _steps.size()
 
 
-func _apply() -> void:
+# Its parts' home boxes, for `boxes`, and how far out they reach.
+func _keep_home(machine: Node3D) -> float:
+	var reach := 0.0
+	for part: MachinePart in machine.get_children():
+		_home[part] = part.boxes()
+		for box: AABB in _home[part]:
+			reach = maxf(reach, MachinePart.reach_of(box))
+	return reach
+
+
+func _apply(tell: bool = false) -> void:
 	_to.scale = Vector3.ONE * shown_scale
 	# How far out each part is, 0 home to 1 gone. Every part of the second machine starts gone.
 	var leaving: Dictionary = {}
@@ -100,16 +157,20 @@ func _apply() -> void:
 			leaving[_steps[i].leaves] = smoothstep(0.0, MOVE_SHARE, done)
 		if _steps[i].arrives != &"":
 			arriving[_steps[i].arrives] = 1.0 - smoothstep(1.0 - MOVE_SHARE, 1.0, done)
-	_place(_from, leaving, 0.0)
-	_place(_to, arriving, 1.0)
+	_place(_from, leaving, 0.0, tell)
+	_place(_to, arriving, 1.0, tell)
 
 
-func _place(machine: Node3D, out: Dictionary, otherwise: float) -> void:
+func _place(machine: Node3D, out: Dictionary, otherwise: float, tell: bool) -> void:
 	for part: MachinePart in machine.get_children():
 		var progress: float = out.get(part.id, otherwise)
 		part.set_present(progress < 1.0)
 		part.set_progress(progress)
 		part.set_ghost(smoothstep(FADE_FROM, 1.0, progress))
+		var is_away := progress > 0.0
+		if tell and is_away != _away.get(part, false) and part.can_move():
+			EventBus.emit(MachineEvents.PartMoved.new(part, not is_away))
+		_away[part] = is_away
 
 
 func _approach(ease_state: MotionEase, current: float, target: float, rate: float, delta: float) -> float:

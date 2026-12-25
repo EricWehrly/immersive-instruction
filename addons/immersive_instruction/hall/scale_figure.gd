@@ -27,9 +27,12 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
-## `radius` is the whole machine's horizontal reach from its axis.
-func stand_by(radius: float) -> void:
-	position = SolidSweep.at_angle(Vector2(radius + maxf(radius * 0.12, 1.2), ExhibitHall.FLOOR_HALF_THICKNESS), ANGLE)
+## `radius` is the whole machine's horizontal reach from its axis. `size` is for beside a machine that is not
+## drawn at its true size.
+func stand_by(radius: float, size: float = 1.0) -> void:
+	var away := radius + maxf(radius * 0.12, 1.2 * size)
+	position = SolidSweep.at_angle(Vector2(away, ExhibitHall.FLOOR_HALF_THICKNESS), ANGLE)
+	scale = Vector3.ONE * size
 
 
 func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:

@@ -24,10 +24,13 @@ var assembly: MachineAssembly
 var panel: ExhibitPanel
 var visit: MachineVisit
 var figure: ScaleFigure
-var variant: StringName
+var design: MachineDesign
 var machine: Node3D
 var resolution: DynamicResolutionController
 var workings: MachineWorkings
+var plant: PowerPlantDisplay
+var tour: PowerTour
+var change: MachineChange
 
 var _floor: MeshInstance3D
 var _key: DirectionalLight3D
@@ -46,6 +49,9 @@ var _boxes_stale := false
 ## The underside of the whole machine, so that the floor does not rise while parts are missing.
 var _base_height := 0.0
 var _floor_ease := MotionEase.new()
+## How far the whole machine reaches from its axis, and what reach the plant round it was built for.
+var _reach := 0.0
+var _plant_reach := 0.0
 var _floor_outside := 0.0
 var _on_foot := false
 
@@ -55,6 +61,7 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
+	EventBus.subscribe(MachineEvents.SwapChanged, _on_swap_changed)
 
 
 func _exit_tree() -> void:
@@ -62,6 +69,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
+	EventBus.unsubscribe(MachineEvents.SwapChanged, _on_swap_changed)
 
 
 func _ready() -> void:
@@ -88,7 +96,16 @@ func _ready() -> void:
 	_floor.add_child(figure)
 	panel = ExhibitPanel.new()
 	add_child(panel)
-	add_child(MachineClock.new())
+	var clock := MachineClock.new()
+	add_child(clock)
+	plant = PowerPlantDisplay.new(clock)
+	viewer.subject_anchor.add_child(plant)
+	tour = PowerTour.new(viewer.camera_rig, viewer.subject_anchor, disassembly)
+	add_child(tour)
+	change = MachineChange.new(viewer.subject_anchor, disassembly)
+	add_child(change)
+	add_child(MachineSounds.new(plant))
+	add_child(WorldInteractionSfx.new())
 	workings = MachineWorkings.new()
 	viewer.subject_anchor.add_child(workings)
 	if ProjectSettings.get_setting("edub_toolkit/dynamic_resolution/enabled", false):
@@ -102,34 +119,58 @@ func show_variant(wanted: StringName) -> void:
 	if machine != null:
 		viewer.subject_anchor.remove_child(machine)
 		machine.queue_free()
-	var spec := TokamakSpec.for_variant(wanted)
-	variant = spec.variant
-	machine = TokamakBuilder.build(spec)
+	design = MachineDesign.of(wanted)
+	machine = design.build()
 	viewer.subject_anchor.add_child(machine)
+	change.set_machine(machine, design)
 	var parts: Array[MachinePart] = []
 	for child in machine.get_children():
 		parts.append(child)
-	EventBus.emit(MachineEvents.ExhibitShown.new(variant, spec.title, spec.key_numbers()))
+	EventBus.emit(MachineEvents.ExhibitShown.new(design))
 	disassembly.set_machine(parts, true)
-	workings.set_machine(TokamakWorkings.build(spec), disassembly)
 	var whole := _merged(disassembly.boxes())
+	_bounds = whole
 	_base_height = whole.position.y
-	var radius := maxf(maxf(-whole.position.x, whole.end.x), maxf(-whole.position.z, whole.end.z))
-	visit.set_machine(spec, _floor_under(_base_height, whole.size.y), radius)
-	figure.stand_by(radius)
-	assembly.set_machine(TokamakBuilder.BUILD_ORDER)
+	_reach = MachinePart.reach_of(whole)
+	visit.set_machine(design.spec as TokamakSpec, _floor_under(_base_height, whole.size.y), _reach)
+	figure.stand_by(_reach)
+	_build_plant(_reach)
+	_set_floor(visit.floor_height)
+	assembly.set_machine(design.order)
 	_show_working(disassembly.selected)
 	_zoom = 1.0
 	_snap_frame = true
 	frame(0.0)
 
 
-## Keeps the whole machine in the part of the window the panel leaves free.
+# Whatever holds on to the plant's parts gets the new ones.
+func _build_plant(reach: float) -> void:
+	_plant_reach = reach
+	plant.set_machine(design.id, reach, design.wall_radius, visit.floor_height)
+	visit.plant_boxes = plant.plant.solid_boxes()
+	tour.set_machine(plant.plant, plant.outlet, machine, design)
+	var drawings := design.workings()
+	var makes_power := EnergySource.by_id(design.id).joules > 0.0
+	drawings.append_array(PowerPlantWorkings.build(plant.plant, plant.spec).filter(
+			func(drawing: PartWorking) -> bool: return makes_power or drawing.part_id != DemoOutlet.ID))
+	workings.set_machine(drawings, disassembly)
+
+
+## Keeps the whole machine in the part of the window the panel leaves free, unless the tour has the camera.
 func frame(delta: float) -> void:
 	var rig := viewer.camera_rig
-	var camera := viewer.camera
+	if tour.tracing:
+		tour.step(delta)
+		_set_floor(visit.floor_height)
+		_follow_camera()
+		# Whatever comes after the tour starts from a fresh fit.
+		_snap_frame = true
+		return
+	var swap := change.swap
+	if swap != null:
+		figure.stand_by(swap.shown_reach(), swap.person_scale())
 	if _snap_frame or _boxes_stale or not disassembly.is_settled():
-		_boxes = disassembly.boxes()
+		_boxes = swap.boxes() if swap != null else disassembly.boxes()
 		_bounds = _merged(_boxes)
 		_boxes_stale = false
 	var window := get_viewport().get_visible_rect().size
@@ -150,19 +191,35 @@ func frame(delta: float) -> void:
 	_set_distance = minf(_fit_distance * _zoom, OrbitCameraDragInput.MAX_FOLLOW_DISTANCE)
 	rig.follow_distance = _set_distance
 	rig.orbit_height = _fit_height
-	var floor_height := _floor_under(minf(_base_height, _bounds.position.y), _bounds.size.y)
+	var underside := _bounds.position.y if swap != null else minf(_base_height, _bounds.position.y)
+	var floor_height := _floor_under(underside, _bounds.size.y)
 	if _snap_frame:
 		rig.snap_to_target()
 	# A part that appears waiting below the machine would otherwise drop the floor in one frame.
-	if _snap_frame or not assembly.building:
+	if _snap_frame or not (assembly.building or swap != null):
 		_floor_ease.reset()
 	else:
 		floor_height = _floor_ease.toward(_floor.position.y, floor_height, FRAME_RATE, delta)
-	_floor.position.y = floor_height
+	_set_floor(floor_height)
 	_snap_frame = false
-	camera.near = maxf(_set_distance * 0.01, 0.05)
-	camera.h_offset = _set_distance * tan(deg_to_rad(camera.fov) * 0.5) * ExhibitPanel.WIDTH / maxf(window.y, 1.0)
-	_key.directional_shadow_max_distance = _set_distance + _bounds.size.length()
+	_follow_camera()
+
+
+# The plant stands on the floor, which sinks while parts hang below the machine.
+func _set_floor(height: float) -> void:
+	_floor.position.y = height
+	plant.position.y = height - visit.floor_height
+
+
+# What depends on where the camera stands: its near plane, its shift past the panel, shadows and back light.
+func _follow_camera() -> void:
+	var rig := viewer.camera_rig
+	var camera := viewer.camera
+	var away := rig.follow_distance
+	camera.near = maxf(away * 0.01, 0.05)
+	camera.h_offset = away * tan(deg_to_rad(camera.fov) * 0.5) * ExhibitPanel.WIDTH \
+			/ maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	_key.directional_shadow_max_distance = away + _bounds.size.length()
 	_rim.rotation = Vector3(deg_to_rad(-18.0), rig.yaw + PI - 0.7, 0.0)
 	_fill.rotation = Vector3(deg_to_rad(-10.0), rig.yaw + 0.5, 0.0)
 
@@ -182,7 +239,7 @@ static func _merged(boxes: Array[AABB]) -> AABB:
 func _distance_for(height: float, pitch: float, aspect: float) -> float:
 	var out := 0.0
 	for box in _boxes:
-		var radius := maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z))
+		var radius := MachinePart.reach_of(box)
 		var reach := maxf(absf(box.end.y - height), absf(box.position.y - height))
 		# Two crossed boxes make the octagon round a circle, whichever way the camera has turned.
 		for half: Vector3 in [Vector3(radius, reach, radius * 0.414), Vector3(radius * 0.414, reach, radius)]:
@@ -197,7 +254,7 @@ func _process(delta: float) -> void:
 
 
 func _on_variant_asked(event: MachineEvents.VariantAsked) -> void:
-	if event.variant != variant:
+	if event.variant != design.id:
 		show_variant(event.variant)
 
 
@@ -205,14 +262,33 @@ func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
 	_show_working(event.id)
 
 
-# With nothing selected, the plasma's.
+# With nothing selected, that of the part everything else is there for. Between two designs nothing runs.
 func _show_working(part_id: StringName) -> void:
-	if workings != null:
-		workings.show_for([part_id if part_id != &"" else &"tokamak.plasma"])
+	if workings == null:
+		return
+	if assembly.mode == MachineEvents.Mode.CHANGE:
+		workings.show_for([])
+	else:
+		workings.show_for([part_id if part_id != &"" else design.heart])
 
 
-func _on_assembly_changed(_event: MachineEvents.AssemblyChanged) -> void:
+func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
 	_boxes_stale = true
+	if event.mode != MachineEvents.Mode.CHANGE:
+		figure.stand_by(_reach)
+		_make_room(_reach)
+
+
+func _on_swap_changed(_event: MachineEvents.SwapChanged) -> void:
+	_boxes_stale = true
+	if change.swap != null:
+		_make_room(change.swap.widest_reach())
+
+
+# The plant stands clear of whatever is on show, and a second design can reach further than the first.
+func _make_room(reach: float) -> void:
+	if not is_equal_approx(reach, _plant_reach):
+		_build_plant(reach)
 
 
 # On foot the walker has the view: the outside camera and its rig are left as they were.
@@ -223,10 +299,10 @@ func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:
 	viewer.set_process_unhandled_input(not _on_foot)
 	if _on_foot:
 		_floor_outside = _floor.position.y
-		_floor.position.y = visit.floor_height - FLOOR_HALF_THICKNESS
+		_set_floor(visit.floor_height - FLOOR_HALF_THICKNESS)
 		_key.directional_shadow_max_distance = maxf(_bounds.size.length(), 20.0)
 	else:
-		_floor.position.y = _floor_outside
+		_set_floor(_floor_outside)
 		_boxes_stale = true
 		viewer.camera.make_current()
 

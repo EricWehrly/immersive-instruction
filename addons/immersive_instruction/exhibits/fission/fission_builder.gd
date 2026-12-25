@@ -83,8 +83,8 @@ static func control_places(spec: FissionSpec) -> Array[Vector2i]:
 	return out.slice(0, spec.count("control_clusters"))
 
 
-static func _in_wedge(at: Vector2i) -> bool:
-	return at != Vector2i.ZERO and TokamakBuilder._is_cut(atan2(at.x, at.y))
+static func in_wedge(at: Vector2i) -> bool:
+	return at != Vector2i.ZERO and TokamakBuilder.is_cut(atan2(at.x, at.y))
 
 
 func _part(id: StringName) -> MachinePart:
@@ -284,7 +284,7 @@ func _bolts(head: MachinePart, radius: float, flange: float) -> void:
 		var tool := SurfaceTool.new()
 		for i in 48:
 			var angle := TAU * (i + 0.5) / 48.0
-			if TokamakBuilder._is_cut(angle) == cut:
+			if TokamakBuilder.is_cut(angle) == cut:
 				tool.append_from(bolt, 0, Transform3D(Basis.IDENTITY, SolidSweep.radial(angle) * radius))
 		head.add_mesh(tool.commit(), _materials.clamp_steel, 0.0, cut)
 
@@ -296,7 +296,7 @@ func _drive_housings(head: MachinePart, outer: float, flange: float, rise: float
 	for cut: bool in [false, true]:
 		var tool := SurfaceTool.new()
 		for at in control_places(_spec):
-			if _in_wedge(at) != cut:
+			if in_wedge(at) != cut:
 				continue
 			var from_axis := Vector2(at).length() * pitch
 			var foot := flange + rise * sqrt(maxf(1.0 - pow(from_axis / outer, 2.0), 0.0)) - 0.03
@@ -356,7 +356,7 @@ func _control() -> void:
 		var rods := SurfaceTool.new()
 		var drives := SurfaceTool.new()
 		for at in control_places(_spec):
-			if _in_wedge(at) != cut:
+			if in_wedge(at) != cut:
 				continue
 			var place := Transform3D(Basis.IDENTITY, Vector3(at.x * pitch, 0.0, at.y * pitch))
 			rods.append_from(one, 0, place)
@@ -370,7 +370,7 @@ func _control() -> void:
 			for z: float in [-0.5, 0.5]:
 				for y: float in [length * 0.5 + 0.02, length + 0.2]:
 					points.append(centre + Vector3(x * pitch, y, z * pitch))
-		part.add_hull(points, _in_wedge(at))
+		part.add_hull(points, in_wedge(at))
 
 
 func _fuel() -> void:
@@ -402,14 +402,14 @@ func _fuel() -> void:
 		var rods := SurfaceTool.new()
 		var open := 0
 		for at in places:
-			if _in_wedge(at) != cut:
+			if in_wedge(at) != cut:
 				continue
 			var centre := Vector3(at.x * pitch, 0.0, at.y * pitch)
 			blocks.append_from(block, 0, Transform3D(Basis.IDENTITY, centre))
 			if cut:
 				continue
 			for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				if not (at + way in places and _in_wedge(at + way)):
+				if not (at + way in places and in_wedge(at + way)):
 					continue
 				var out := Vector3(way.x, 0.0, way.y)
 				var along := Vector3(way.y, 0.0, way.x)
@@ -426,4 +426,4 @@ func _fuel() -> void:
 			for z: float in [-0.5, 0.5]:
 				for y: float in [-0.5, 0.5]:
 					points.append(Vector3((at.x + x) * pitch, y * length, (at.y + z) * pitch))
-		part.add_hull(points, _in_wedge(at))
+		part.add_hull(points, in_wedge(at))

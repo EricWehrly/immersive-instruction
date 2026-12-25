@@ -14,6 +14,10 @@ func setup(scene: Node) -> Variant:
 	if _started < 0:
 		_started = Time.get_ticks_msec()
 		_arrange(hall, shot)
+	var changing := shot.contains("_into-")
+	if changing and (hall.change.swap == null or not hall.change.swap.is_settled()):
+		# The last step goes on to true size once it has settled, so the wait starts again.
+		_started = Time.get_ticks_msec()
 	if Time.get_ticks_msec() - _started < SETTLE_MSEC or not hall.disassembly.is_settled():
 		return false
 	if shot == "iter_close":
@@ -28,21 +32,35 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	if hall.resolution != null:
 		hall.resolution.queue_free()
 	var variant := StringName(shot.get_slice("_", 0))
-	if variant != hall.variant:
+	if variant != hall.design.id:
 		EventBus.emit(MachineEvents.VariantAsked.new(variant))
 	var state := shot.get_slice("_", 1)
 	# <design>_figure is the opening view; <design>_walk_<place> stands there.
 	if state == "figure":
+		EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.BUILD))
+		return
+	# <design>_trace_<stop, from 1>
+	if state == "trace":
+		for i in int(shot.get_slice("_", 2)) - 1:
+			EventBus.emit(MachineEvents.NextStepAsked.new())
+		return
+	# <design>_into-<design>_<steps done>
+	if state.begins_with("into-"):
+		EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.CHANGE))
+		EventBus.emit(MachineEvents.SwapAsked.new(StringName(state.trim_prefix("into-"))))
+		for i in int(shot.get_slice("_", 2)):
+			EventBus.emit(MachineEvents.NextStepAsked.new())
 		return
 	if state == "walk":
 		var place: String = shot.get_slice("_", 2).to_upper()
 		EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place[place]))
 		return
 	if state == "build":
+		EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.BUILD))
 		for i in int(shot.get_slice("_", 2)) - 1:
 			EventBus.emit(MachineEvents.NextStepAsked.new())
 		return
-	EventBus.emit(MachineEvents.ModeAsked.new(false))
+	EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.TAKE_APART))
 	if state.begins_with("run-"):
 		_show_working(hall, StringName("tokamak." + state.trim_prefix("run-")))
 		if shot.ends_with("_whole"):
@@ -54,6 +72,9 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 			EventBus.emit(MachineEvents.SpreadAsked.new(0.5))
 		"assembled":
 			EventBus.emit(MachineEvents.PutBackAsked.new())
+		"plant":
+			EventBus.emit(MachineEvents.PutBackAsked.new())
+			EventBus.emit(MachineEvents.PlantAsked.new(true))
 		"selected", "blanket":
 			var id := &"tokamak.blanket" if shot.ends_with("blanket") else &"tokamak.vessel"
 			for part in hall.disassembly.parts():

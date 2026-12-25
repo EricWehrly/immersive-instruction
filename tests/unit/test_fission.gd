@@ -185,6 +185,7 @@ func test_builds_up_one_part_at_a_time_from_the_fuel() -> void:
 	var disassembly := _disassembly(machine)
 	var assembly := MachineAssembly.new(disassembly)
 	add_child_autofree(assembly)
+	assembly.mode = MachineEvents.Mode.BUILD
 	assembly.set_machine(FissionBuilder.BUILD_ORDER)
 	for step in FissionBuilder.BUILD_ORDER.size():
 		assembly.step = step + 1

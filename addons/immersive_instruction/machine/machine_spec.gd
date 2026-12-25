@@ -24,6 +24,11 @@ func source(key: String) -> String:
 	return entries[key][1]
 
 
+## The few worth showing beside the machine, as rows of {label, value, estimated}.
+func key_numbers() -> Array[Dictionary]:
+	return []
+
+
 func _add(from: String, values: Dictionary) -> void:
 	for key: String in values:
 		entries[key] = [values[key], from]

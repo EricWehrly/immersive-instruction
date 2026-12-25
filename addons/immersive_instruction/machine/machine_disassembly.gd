@@ -155,25 +155,21 @@ func step(delta: float) -> void:
 	_spread = _approach(_spread_ease, _spread, spread_asked, SPREAD_RATE, delta)
 	for part in _parts:
 		var target := 1.0 if _out[part.id] else 0.0
-		_out_value[part.id] = _approach(_out_ease[part.id], _out_value[part.id], target, TOGGLE_RATE, delta)
+		var was: float = _out_value[part.id]
+		_out_value[part.id] = _approach(_out_ease[part.id], was, target, TOGGLE_RATE, delta)
+		if (was == 0.0) != (_out_value[part.id] == 0.0) and part.can_move():
+			EventBus.emit(MachineEvents.PartMoved.new(part, was != 0.0))
 	for part in _parts:
 		part.set_progress(progress_of(part.id))
 		part.set_ghost(_ghost_of(part.id))
 
 
-## One box for each set of pieces that rises or falls together, where they are now: cut-away meshes
-## included, absent parts not.
+## The boxes of every part that is there.
 func boxes() -> Array[AABB]:
 	var out: Array[AABB] = []
 	for part in _parts:
-		if not part.present:
-			continue
-		var by_rise: Dictionary = {}
-		for mesh in part.mesh_instances():
-			var rise: float = (mesh.get_parent() as MachinePart).travel.y
-			var box := mesh.global_transform * mesh.get_aabb()
-			by_rise[rise] = by_rise[rise].merge(box) if by_rise.has(rise) else box
-		out.append_array(by_rise.values())
+		if part.present:
+			out.append_array(part.boxes())
 	return out
 
 
@@ -212,13 +208,7 @@ func _ghost_of(part_id: StringName) -> float:
 
 # A part that goes nowhere (the plasma) takes no slice of the spread.
 func _moving_parts() -> Array[MachinePart]:
-	return _parts.filter(_moves)
-
-
-func _moves(part: MachinePart) -> bool:
-	if part.travel != Vector3.ZERO:
-		return true
-	return part.pieces().any(_moves)
+	return _parts.filter(func(part: MachinePart) -> bool: return part.can_move())
 
 
 func _set_cutaway(on: bool) -> void:
@@ -244,7 +234,13 @@ func _on_cutaway_asked(event: MachineEvents.CutawayAsked) -> void:
 
 func _on_part_activated(event: InteractivePartActivated) -> void:
 	var part := event.part as MachinePart
-	if part == null or not _out.has(part.id) or not part.present:
+	if part != null and part.get_parent() is MachinePart:
+		part = part.get_parent()
+	if part not in _parts:
+		# Something else in the hall, or a second machine's part: it has a text to show, and nowhere to go.
+		select(event.part.id)
+		return
+	if not part.present:
 		return
 	if click_toggles:
 		set_out(part.id, not _out[part.id])

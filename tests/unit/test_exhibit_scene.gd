@@ -10,7 +10,7 @@ func before_each() -> void:
 
 
 func _take_apart() -> void:
-	(_hall.panel.mode_buttons[false] as Button).pressed.emit()
+	(_hall.panel.mode_buttons[MachineEvents.Mode.TAKE_APART] as Button).pressed.emit()
 
 
 func _part(id: StringName) -> MachinePart:
@@ -22,7 +22,7 @@ func _part(id: StringName) -> MachinePart:
 
 func test_taking_apart_starts_on_iter_cut_open_with_the_whole_machine_described() -> void:
 	_take_apart()
-	assert_eq(_hall.variant, &"iter")
+	assert_eq(_hall.design.id, &"iter")
 	assert_true(_hall.disassembly.cutaway)
 	assert_true(_hall.panel.cutaway_check.button_pressed)
 	assert_eq(_hall.panel.part_title.text, KnowledgeEntry.load_entry(&"tokamak").title)
@@ -52,7 +52,7 @@ func test_each_design_button_shows_that_design() -> void:
 	for variant: StringName in [&"sparc", &"spherical", &"iter"]:
 		(_hall.panel.variant_buttons[variant] as Button).pressed.emit()
 		await wait_process_frames(2)
-		assert_eq(_hall.variant, variant)
+		assert_eq(_hall.design.id, variant)
 		assert_eq(_hall.panel.title_label.text, TokamakSpec.for_variant(variant).title)
 		assert_between(_hall.panel.numbers.get_child_count() / 2, 4, 6)
 		assert_eq(_hall.disassembly.spread_asked, 0.0)

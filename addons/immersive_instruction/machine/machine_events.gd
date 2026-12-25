@@ -5,6 +5,10 @@ extends RefCounted
 ## Where a visitor on foot can be put.
 enum Place { HALL, MAGNETS, CHAMBER }
 
+## Following the power back from a socket, building the machine up one part at a time, taking the whole
+## one apart, or turning it into another design.
+enum Mode { TRACE, BUILD, TAKE_APART, CHANGE }
+
 
 ## Asked for: how far apart the whole machine should be, 0 to 1.
 class SpreadAsked extends RefCounted:
@@ -48,28 +52,30 @@ class RunChanged extends RefCounted:
 		running = value
 
 
-## Happened: a different set of workings is being drawn. Empty when none is.
+## Happened: a different set of workings is being drawn, one caption for each part. Empty when none is.
 class WorkingsChanged extends RefCounted:
+	var ids: Array[StringName]
 	var captions: PackedStringArray
 
-	func _init(value: PackedStringArray) -> void:
+	func _init(drawn: Array[StringName], value: PackedStringArray) -> void:
+		ids = drawn
 		captions = value
 
 
-## Asked for: build the machine up one part at a time, or (false) take the whole one apart.
 class ModeAsked extends RefCounted:
-	var building: bool
+	var mode: Mode
 
-	func _init(value: bool) -> void:
-		building = value
+	func _init(value: Mode) -> void:
+		mode = value
 
 
-## Asked for, while building: put in the part that waits.
+## Asked for: the next part while building, the next stop while tracing, the next swap while changing.
 class NextStepAsked extends RefCounted:
 	pass
 
 
-## Asked for, while building: take the last part out again.
+## Asked for: the last part out again while building, the stop before while tracing, the last swap undone
+## while changing.
 class StepBackAsked extends RefCounted:
 	pass
 
@@ -77,16 +83,103 @@ class StepBackAsked extends RefCounted:
 ## Happened: the mode or what is built changed. `step` of `total` parts are in; `waiting` is the part that
 ## comes next, empty when the machine is complete or not being built.
 class AssemblyChanged extends RefCounted:
-	var building: bool
+	var mode: Mode
 	var step: int
 	var total: int
 	var waiting: StringName
 
-	func _init(is_building: bool, parts_in: int, of_parts: int, next_part: StringName) -> void:
-		building = is_building
+	func _init(now: Mode, parts_in: int, of_parts: int, next_part: StringName) -> void:
+		mode = now
 		step = parts_in
 		total = of_parts
 		waiting = next_part
+
+
+## Happened: the trace of the power stands at another stop (`index` from 0). `question` is what this stop
+## leaves open; `next` is the stop that answers it, empty at the last. `imagined` when no machine of this
+## kind has ever had one.
+class TraceStopChanged extends RefCounted:
+	var index: int
+	var total: int
+	var id: StringName
+	var question: String
+	var next: StringName
+	var imagined: bool
+
+	func _init(at: int, of_stops: int, stop: StringName, leaves_open: String, next_stop: StringName,
+			is_imagined: bool) -> void:
+		index = at
+		total = of_stops
+		id = stop
+		question = leaves_open
+		next = next_stop
+		imagined = is_imagined
+
+
+## Asked for: which design the one on show should turn into.
+class SwapAsked extends RefCounted:
+	var to: StringName
+
+	func _init(value: StringName) -> void:
+		to = value
+
+
+## Happened: `step` of the `steps` from one design to the other are done, with the second one's parts drawn
+## at `scale` times their true size.
+class SwapChanged extends RefCounted:
+	var from: StringName
+	var to: StringName
+	var step: int
+	var steps: Array[DesignDiffStep]
+	var scale: float
+
+	func _init(first: StringName, second: StringName, done: int, all: Array[DesignDiffStep],
+			drawn_scale: float) -> void:
+		from = first
+		to = second
+		step = done
+		steps = all
+		scale = drawn_scale
+
+
+## Asked for: the power plant shown round the machine, or hidden. Tracing and walking always show it.
+class PlantAsked extends RefCounted:
+	var on: bool
+
+	func _init(value: bool) -> void:
+		on = value
+
+
+class PlantChanged extends RefCounted:
+	var shown: bool
+
+	func _init(value: bool) -> void:
+		shown = value
+
+
+## Asked for: what the monitor in the socket should measure, by EnergySource id.
+class SourceAsked extends RefCounted:
+	var id: StringName
+
+	func _init(value: StringName) -> void:
+		id = value
+
+
+class SourceChanged extends RefCounted:
+	var id: StringName
+
+	func _init(value: StringName) -> void:
+		id = value
+
+
+## Happened: a part left its place, or came home to it.
+class PartMoved extends RefCounted:
+	var part: MachinePart
+	var home: bool
+
+	func _init(moved: MachinePart, is_home: bool) -> void:
+		part = moved
+		home = is_home
 
 
 ## Happened: the asked spread or the cutaway changed.
@@ -107,16 +200,12 @@ class PartChosen extends RefCounted:
 		id = value
 
 
-## Happened: an exhibit is now on show. `numbers` rows are {label, value, estimated}.
+## Happened: a design is now on show.
 class ExhibitShown extends RefCounted:
-	var variant: StringName
-	var title: String
-	var numbers: Array[Dictionary]
+	var design: MachineDesign
 
-	func _init(shown: StringName, shown_as: String, rows: Array[Dictionary]) -> void:
-		variant = shown
-		title = shown_as
-		numbers = rows
+	func _init(shown: MachineDesign) -> void:
+		design = shown
 
 
 ## Asked for: walk, starting at (or moving to) a place.

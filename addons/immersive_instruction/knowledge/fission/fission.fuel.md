@@ -1,6 +1,7 @@
 ---
 id: fission.fuel
 title: Fuel
+need: Uranium rods that heat themselves by splitting atoms. Everything else here is to keep that steady, carry the heat off and hold it in.
 asks:
   - What is the fuel?
   - What are the thin rods?

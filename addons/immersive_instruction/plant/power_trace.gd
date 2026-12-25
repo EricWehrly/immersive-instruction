@@ -1,17 +1,16 @@
 class_name PowerTrace
 extends RefCounted
-## The seven stops that follow the power backwards, from the socket to the plasma, for a camera with a
+## The seven stops that follow the power backwards, from the socket to where the heat is made, for a camera with a
 ## 40 degree field of view. The last two look into the machine through its cutaway, which has to be on.
 
-const BLANKET := &"tokamak.blanket"
-const PLASMA := &"tokamak.plasma"
 ## Turns the camera into the cutaway, facing the cut face on its -X side.
 const CUT_FACE_YAW := 0.45
 const CUT_FACE_ANGLE := -PI / 3.0
 
 
 ## In order. `plant`, `outlet` and `machine_root` must be in the tree.
-static func stations(plant: PowerPlant, outlet: DemoOutlet, machine_root: Node3D) -> Array[PowerTraceStation]:
+static func stations(plant: PowerPlant, outlet: DemoOutlet, machine_root: Node3D,
+		design: MachineDesign) -> Array[PowerTraceStation]:
 	var turbine := plant.bounds_of(PowerPlantBuilder.TURBINE).get_center()
 	var generator := plant.bounds_of(PowerPlantBuilder.GENERATOR).get_center()
 	var cut_generator: AABB = plant.boxes[PowerPlantBuilder.STEAM][0]
@@ -24,8 +23,8 @@ static func stations(plant: PowerPlant, outlet: DemoOutlet, machine_root: Node3D
 				PowerPlantBuilder.CUT_YAW, 14.0),
 		_station(PowerPlantBuilder.COOLANT, plant.to_global(loop.get_center()), 28.0, -PI * 0.5 + 0.4, 36.0),
 	]
-	out.append(_inside(BLANKET, machine_root, 0.8))
-	out.append(_inside(PLASMA, machine_root, 0.72))
+	out.append(_inside(design.catcher, machine_root, 0.8))
+	out.append(_inside(design.heart, machine_root, 0.72))
 	return out
 
 

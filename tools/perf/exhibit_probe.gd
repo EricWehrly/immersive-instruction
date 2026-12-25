@@ -4,7 +4,7 @@ extends Node
 
 const SECONDS := 5.0
 const SETTLE_SECONDS := 2.0
-const STATES: Array[String] = ["assembled", "start", "apart"]
+const STATES: Array[String] = ["assembled", "start", "apart", "plant"]
 ## Picked: the blanket pulled out alone, which ghosts four parts.
 const ITER_STATES: Array[String] = ["picked", "start_no_reflections", "no_workings", "work_magnets.toroidal",
 		"work_magnets.solenoid", "work_magnets.poloidal", "work_blanket", "work_divertor"]
@@ -18,21 +18,22 @@ func _ready() -> void:
 	_hall = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child(_hall)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
-	EventBus.emit(MachineEvents.ModeAsked.new(false))
+	EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.TAKE_APART))
 	await _run()
 	get_tree().quit()
 
 
 func _run() -> void:
 	var environment := _hall.get_world_3d().environment
-	for variant in TokamakSpec.VARIANTS:
-		if variant != _hall.variant:
+	for variant in DesignDiff.DESIGNS:
+		if variant != _hall.design.id:
 			EventBus.emit(MachineEvents.VariantAsked.new(variant))
 		for state in STATES + (ITER_STATES if variant == &"iter" else [] as Array[String]):
 			EventBus.emit(MachineEvents.PutBackAsked.new())
 			EventBus.emit(MachineEvents.CutawayAsked.new(state != "assembled"))
 			environment.ssr_enabled = state != "start_no_reflections"
 			_hall.workings.visible = state != "no_workings"
+			EventBus.emit(MachineEvents.PlantAsked.new(state == "plant"))
 			if state.begins_with("work_"):
 				_hall.workings.show_for([StringName("tokamak." + state.trim_prefix("work_"))])
 			if state == "apart":
@@ -47,6 +48,7 @@ func _run() -> void:
 			await _measure(variant, state)
 		if variant == &"iter":
 			await _measure_on_foot()
+			await _measure_change()
 
 
 # Standing in the chamber, turning on the spot.
@@ -58,6 +60,24 @@ func _measure_on_foot() -> void:
 	await get_tree().create_timer(SETTLE_SECONDS).timeout
 	await _measure(&"iter", "on_foot_chamber")
 	EventBus.emit(MachineEvents.VisitEndAsked.new())
+
+
+# ITER halfway to fission: both machines there, and the plant.
+func _measure_change() -> void:
+	var start := Time.get_ticks_usec()
+	EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.CHANGE))
+	EventBus.emit(MachineEvents.SwapAsked.new(DesignDiff.FISSION))
+	while _hall.change.swap == null:
+		start = Time.get_ticks_usec()
+		await get_tree().process_frame
+	print("EXHIBIT_PERF: fission built beside iter in %.1f ms" % ((Time.get_ticks_usec() - start) / 1000.0))
+	EventBus.emit(MachineEvents.PlantAsked.new(true))
+	for i in 5:
+		EventBus.emit(MachineEvents.NextStepAsked.new())
+	await get_tree().create_timer(SETTLE_SECONDS).timeout
+	await _measure(&"iter", "halfway to fission")
+	EventBus.emit(MachineEvents.PlantAsked.new(false))
+	EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.TAKE_APART))
 
 
 func _measure(variant: StringName, state: String) -> void:

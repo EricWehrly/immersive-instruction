@@ -13,12 +13,11 @@ change one design into another part by part, as far as a fission reactor. Part o
 commits cite `[take-apart]`.
 
 **No tokamak has ever fed a socket.** ITER will not make electricity at all. So everything past the machine's
-wall is drawn in plain grey and labelled "a power plant would add this", and the monitor says "if" where it
-means it.
+wall is labelled "a power plant would add this", and the monitor says "if" where it means it.
 
 ## 1. `outlet`: start at the socket
 
-A third mode beside Build it and Take it apart: **Trace the power**, and the exhibit opens on it. A socket on
+A mode of its own beside Build and Take apart: **Trace power**, and the exhibit opens on it. A socket on
 a post in the hall, a monitor plugged into it, joules counting up. One button goes one step back:
 
 | Step | Id | The question that leads on |
@@ -42,7 +41,7 @@ At true size, behind the reactor, with its walls cut so you can see in: reactor 
 steam generators, turbine and generator. You see it and walk through it; it does not come apart.
 
 - **The reactor alone stays exactly as it is now.** One switch shows or hides the plant. It is on in Trace the
-  power and on foot, off in Build it and Take it apart.
+  power and on foot, off in Build, Take apart and Change.
 - One plant for every design, sized for what ITER's heat could drive.
 
 | Thing | Size | Source |
@@ -89,6 +88,9 @@ Back works too. A part with no counterpart leaves or arrives by itself.
 - **To fission**, the whole heat source goes and most of the plant stays standing. The fission reactor is a
   fourth design built from the same kind of parts, so it also builds up, comes apart and answers questions.
   True size throughout: the two are comparable.
+- **Built as a fourth mode, Change.** At the end one button takes the new machine apart; it is the same machine
+  as picking it directly. Nothing runs and nobody walks while the parts are changing.
+- **The fission reactor cannot be walked in yet.** The decks and the way in are made for a torus.
 
 | Tokamak | Fission | Why |
 |---|---|---|
@@ -113,7 +115,7 @@ with no sound files, so adding a sound later is a line in `resources/sfx/sfx_cue
 |---|---|
 | A part seats or comes out; the plug goes in; a switch; a footstep on floor or deck; the monitor changes source or fills up; a shot starts or ends | Plasma, magnets, coolant, steam, turbine, generator |
 
-A test fails if the code plays a cue the map does not list.
+A test fails if the code plays a cue the map does not list, the running ones included.
 
 ## Order
 
