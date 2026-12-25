@@ -10,10 +10,13 @@ Stand in front of a real machine, pull it apart, and ask it questions.
 
 ## What you do
 
-1. **Look.** The whole machine, at true scale, running.
+1. **Build it.** The way it opens: the plasma alone, then one part at a time, each answering the problem the
+   last one left.
 2. **Take it apart.** Pull one part, one layer, or everything; put it back.
-3. **Vary it.** Change the design (ITER, SPARC, spherical) and see what had to change with it.
-4. **Ask.** Type, later speak; the answer comes from a knowledge base, later spoken, and the machine shows
+3. **Walk in it.** On foot at life size: the hall floor, among the magnets, inside the plasma chamber.
+4. **Watch it run.** Every part shows what it does, and all of it pauses and picks up where it stopped.
+5. **Vary it.** Change the design (ITER, SPARC, spherical) and see what had to change with it.
+6. **Ask.** Type, later speak; the answer comes from a knowledge base, later spoken, and the machine shows
    the part being talked about.
 
 No score, no failure, no quiz *(assumed)*.
@@ -37,8 +40,9 @@ says so plainly, and every number in it has a source.
 - True dimensions in metres, one unit per metre. Real materials: brushed steel, copper, painted structure.
 - A dark hall with a few strong lights, so the metal reads and the plasma glows.
 - The plasma is drawn as it looks to a camera: a glowing pink edge around a core that is nearly invisible,
-  because the core is too hot to give off visible light. Anything drawn for teaching (field lines, colour by
-  temperature) is a layer you switch on, and is labelled as a drawing.
+  because the core is too hot to give off visible light. Anything drawn for teaching (field lines, currents,
+  neutrons) shows with the part it belongs to, and is labelled as a drawing.
+- A person stands by the machine for scale, except when you are the person.
 
 ## Frame rate
 

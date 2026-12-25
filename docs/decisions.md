@@ -16,3 +16,10 @@ Newest last. "By default" means Claude chose it and you can overturn it.
 | 2026-12-24 | Whatever a picked part has to pass through fades to a ghost and lets clicks through | default | Otherwise the part sticks half out of a solid wall |
 | 2026-12-24 | ITER is drawn with 432 wall blocks, not 440 | default | Equal blocks in nine equal sectors; the real eight extras fit round ports, which come with `machine-detail` |
 | 2026-12-24 | Each design is framed to fill the view | default | SPARC at ITER's distance would be a speck. The cost: they look the same size until there is a size cue |
+| 2026-12-25 | It opens in a mode where you put the machine together, starting from the plasma | you | You learn each piece as you need it |
+| 2026-12-25 | You can walk around inside at life size; a flat figure of a person gives the scale otherwise | you | The machine was life size already, but nothing showed it |
+| 2026-12-25 | Working parts are animated, and pause and resume | you | |
+| 2026-12-25 | The voice is Kokoro. One model downloaded, not four | you | Best to your ear. Quality first, then speed, then size, but no big cost for a small gain |
+| 2026-12-25 | The build order follows the story (plasma, magnets, vessel, blanket, divertor, cryostat), not real assembly | default | Each part answers the problem the last one leaves |
+| 2026-12-25 | The scale figure is the pair from NASA's Pioneer plaque, filled in | default | Public domain, known everywhere, and the plaque itself says the woman is 1.68 m |
+| 2026-12-25 | A working is shown for one part at a time, the chosen one | default | All at once is a tangle |

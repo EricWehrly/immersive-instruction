@@ -1,8 +1,10 @@
 # Text to speech: options
 
 For [ask-the-machine](../plans/ask-the-machine.md). Checked 2026-12-24. Licences, "gated" status and
-parameter counts were read from each Hugging Face model page. **Nobody has listened to anything yet, and
-nothing has been downloaded.**
+parameter counts were read from each Hugging Face model page.
+
+**Picked 2026-12-25: Kokoro 82M**, by your ear, and the only model downloaded. What you weigh: quality first,
+then speed, then size, and no big jump in size or slowness for a small gain in quality.
 
 Score: [Artificial Analysis](https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice/open-weights)
 blind listening votes between models using their own voices, higher is better. Its
@@ -35,14 +37,26 @@ these side by side.
 | Voxtral TTS (Mistral) | 1095 | CC BY-NC: non-commercial, and that passes on |
 | Phonon 40M | not listed | CC BY-NC. Only the 31M English one is open |
 
-## Recommendation
+## Is Phonon really better than Kokoro?
 
-Listen to **Ming** and **Phonon** first. Ming is the best-sounding one with an open licence. Phonon scores
-70 points lower and runs on one CPU core, which matters when the GPU is drawing a headset at 90 fps.
+On average, a little. The blind votes put Phonon 31M at 1105 (range 1093 to 1117, 2,386 votes) and Kokoro at
+1060 (1050 to 1070, 5,800 votes). Gradium's own test agrees: 2098 against 2043 on its scale. If the scale
+works like chess ratings, 45 points means about 56 of 100 listeners would pick Phonon, so preferring Kokoro is
+ordinary.
 
-Ming's own GPU needs are unpublished, so it needs a measurement before it is a real option: it would share
-10 GB with the scene and a language model.
+**The size switch in Phonon's demo.** In the [Hugging Face demo](https://huggingface.co/spaces/gradium/phonon)
+the 4.5M model is marked as needing a sign-in and accepted terms (it is non-commercial), and the 31M one is
+open. That may be why switching looked stuck; it was read from its settings, not seen happening.
 
-To settle it by ear on our own words: six sentences from the knowledge base ("Niobium-tin becomes
-superconducting below 18 kelvin"), spoken by Ming, Phonon, Kokoro and Qwen3-TTS. That needs about 6 GB of
-downloads from Hugging Face: Ming 3.0, Qwen3-TTS 2.5, Kokoro 0.4, Phonon 0.2.
+## Kokoro on this machine
+
+Weights in `F:\tensor-models` (327 MB with 28 English voices), environment in `F:\tensor-envs\kokoro` (96 MB,
+borrowing the torch of `trellis2`). Installed without espeak-ng.
+
+| | Speed | First line heard after |
+|---|---|---|
+| CPU, 4 threads, PyTorch, machine busy | 3x real time | about 3 s for an 8 s line |
+| GPU | not measured yet | |
+
+The target is 1.5 s to first sound, so on the CPU it needs shorter first sentences, streaming or the faster ONNX
+build.
