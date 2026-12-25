@@ -257,6 +257,17 @@ func test_escape_does_not_end_the_walk() -> void:
 	assert_true(_hall.visit.on_foot)
 
 
+func test_the_way_out_and_the_keys_are_on_screen_on_foot() -> void:
+	await _walk_to(MachineEvents.Place.HALL)
+	await wait_process_frames(2)
+	var block := _hall.panel.visit_block
+	var screen := block.get_viewport_rect()
+	assert_almost_eq(block.get_global_rect().size, screen.size, Vector2.ONE, "covers the screen")
+	var leave := block.leave_button
+	assert_true(leave.is_visible_in_tree() and leave.size.x > 0.0)
+	assert_true(screen.encloses(leave.get_global_rect()), "Leave is at %s of %s" % [leave.get_global_rect(), screen])
+
+
 func test_keys_pick_the_place_and_leave() -> void:
 	await _walk_to(MachineEvents.Place.HALL)
 	for press: Key in [KEY_3, KEY_BACKSPACE]:

@@ -29,8 +29,8 @@ func _init(scale: float, half_height: float) -> void:
 	winding.set_shader_parameter(&"winding_m", maxf(0.2 * scale, 0.03))
 	clamp_steel = _surface(Color(0.35, 0.37, 0.4), 0.9, 0.3, grain * 0.5, 0.1)
 	vessel = _surface(Color(0.74, 0.75, 0.77), 0.95, 0.27, grain, 0.2)
-	blanket = _surface(Color(0.36, 0.37, 0.36), 0.75, 0.46, grain * 0.4, 0.35)
-	divertor = _surface(Color(0.17, 0.16, 0.17), 0.85, 0.4, grain * 0.3, 0.3)
+	blanket = _surface(Color(0.36, 0.37, 0.36), 0.75, 0.46, grain * 0.4, 0.1)
+	divertor = _surface(Color(0.17, 0.16, 0.17), 0.85, 0.4, grain * 0.3, 0.1)
 	_half_height = half_height
 
 

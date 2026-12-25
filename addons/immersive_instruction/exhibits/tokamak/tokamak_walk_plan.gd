@@ -9,12 +9,15 @@ const MIDPLANE_DECK := -0.85
 const HEADROOM := 1.8
 const PLASMA_LIGHT := Color(1.0, 0.45, 0.8)
 const WORK_LIGHT := Color(0.85, 0.9, 1.0)
+## In the chamber: how far down to look, and how far inward as a share of the angle that grazes the inner wall.
+const LOOK_DOWN := 0.22
+const LOOK_INWARD := 0.6
 
 ## {height, inner, outer, inner_rail, outer_rail}: rails are [from, to] angles, empty when there is none.
 var decks: Array[Dictionary] = []
 ## Keyed by MachineEvents.Place: {feet, look}.
 var places: Dictionary = {}
-## {at, colour, energy, range}
+## {at, colour, energy, range, specular}
 var lights: Array[Dictionary] = []
 
 var _spec: TokamakSpec
@@ -76,8 +79,9 @@ func _chamber(cutaway: bool) -> void:
 			"outer_rail": [-cut, cut] if cutaway else []})
 	var stand := clampf(_spec.num("major_radius"), inner + 0.3, outer - 0.3)
 	var along := Vector3(cos(PI), 0.0, -sin(PI))
+	var inward := LOOK_INWARD * acos((_spec.num("major_radius") - minor) / stand)
 	places[MachineEvents.Place.CHAMBER] = {"feet": SolidSweep.at_angle(Vector2(stand, height), PI),
-			"look": along - SolidSweep.radial(PI) * 0.25}
+			"look": along * cos(inward) - SolidSweep.radial(PI) * sin(inward) + Vector3.DOWN * LOOK_DOWN}
 
 
 func _light() -> void:
@@ -85,13 +89,13 @@ func _light() -> void:
 	var minor := _spec.num("minor_radius")
 	for i in 6:
 		lights.append({"at": SolidSweep.at_angle(Vector2(major, minor * 0.3), TAU * i / 6.0), "colour": PLASMA_LIGHT,
-				"energy": 1.2, "range": minor * 4.0})
+				"energy": 0.8, "range": minor * 4.0, "specular": 0.5})
 	var half := _spec.num("tf_half_height")
 	var reach := _spec.num("tf_outer_radius") * 1.1
 	for height: float in [-half * 0.8, half * 0.3]:
 		for i in 4:
 			lights.append({"at": SolidSweep.at_angle(Vector2(reach, height), TAU * (i + 0.5) / 4.0),
-					"colour": WORK_LIGHT, "energy": 1.0, "range": half * 1.6})
+					"colour": WORK_LIGHT, "energy": 1.0, "range": half * 1.6, "specular": 0.12})
 
 
 func _clear_of_rings(height: float, inner: float, outer: float) -> bool:

@@ -173,6 +173,7 @@ func _build_solids() -> void:
 		light.light_color = spec["colour"]
 		light.light_energy = spec["energy"]
 		light.omni_range = spec["range"]
+		light.light_specular = spec["specular"]
 		_solids.add_child(light)
 
 
