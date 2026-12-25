@@ -1,12 +1,11 @@
 class_name TokamakSpec
-extends RefCounted
+extends MachineSpec
 ## The numbers for one tokamak design. Every entry is [value, source]; a source is a URL or ESTIMATED.
 ## Lengths are metres, angles degrees. A kind of part a design lacks has no entries here.
 ##
 ## Machine axis is +Y and the plasma's midplane is y = 0. A ring is Vector4(radius, height, half width,
 ## half height).
 
-const ESTIMATED := "estimated"
 const ITER_WIKI := "https://en.wikipedia.org/wiki/ITER"
 const ITER_CURRENT := "https://www-pub.iaea.org/MTCD/Publications/PDF/Newsletters/ITER-NL-9-10.pdf"
 const ITER_SOLENOID := "https://usiter.ornl.gov/wp-content/uploads/2026/04/CENTRAL_SOLENOID_fact_sheet_2025_December.pdf"
@@ -17,8 +16,6 @@ const NSTX_WIKI := "https://en.wikipedia.org/wiki/National_Spherical_Torus_Exper
 const VARIANTS: Array[StringName] = [&"iter", &"sparc", &"spherical"]
 
 var variant: StringName
-var title: String
-var entries: Dictionary = {}
 
 
 static func for_variant(wanted: StringName) -> TokamakSpec:
@@ -31,24 +28,8 @@ static func for_variant(wanted: StringName) -> TokamakSpec:
 			return iter()
 
 
-func has(key: String) -> bool:
-	return entries.has(key)
-
-
-func num(key: String) -> float:
-	return float(entries[key][0])
-
-
-func count(key: String) -> int:
-	return int(entries[key][0])
-
-
 func rings() -> Array:
 	return entries["pf_rings"][0]
-
-
-func source(key: String) -> String:
-	return entries[key][1]
 
 
 ## What the panel shows: {label, value, estimated}.
@@ -130,8 +111,3 @@ static func _new(id: StringName, shown_as: String) -> TokamakSpec:
 	spec.variant = id
 	spec.title = shown_as
 	return spec
-
-
-func _add(from: String, values: Dictionary) -> void:
-	for key: String in values:
-		entries[key] = [values[key], from]
