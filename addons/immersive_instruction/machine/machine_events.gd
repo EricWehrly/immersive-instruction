@@ -29,6 +29,30 @@ class VariantAsked extends RefCounted:
 		variant = value
 
 
+## Asked for: everything that moves running, or stopped.
+class RunAsked extends RefCounted:
+	var running: bool
+
+	func _init(value: bool) -> void:
+		running = value
+
+
+## Happened: the machine's clock was told to run or stop.
+class RunChanged extends RefCounted:
+	var running: bool
+
+	func _init(value: bool) -> void:
+		running = value
+
+
+## Happened: a different set of workings is being drawn. Empty when none is.
+class WorkingsChanged extends RefCounted:
+	var captions: PackedStringArray
+
+	func _init(value: PackedStringArray) -> void:
+		captions = value
+
+
 ## Happened: the asked spread or the cutaway changed.
 class DisassemblyChanged extends RefCounted:
 	var spread: float

@@ -104,6 +104,7 @@ func _ready() -> void:
 	cutaway_check.toggled.connect(_ask_cutaway)
 	actions.add_child(cutaway_check)
 	column.add_child(actions)
+	column.add_child(MachineRunControl.new())
 
 	column.add_child(HSeparator.new())
 	numbers.columns = 2

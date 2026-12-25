@@ -4,7 +4,9 @@ set -u
 cd "$(dirname "$0")/../.." || exit 1
 source .envrc
 shots=("$@")
-[ ${#shots[@]} -gt 0 ] || shots=(iter_start iter_apart iter_assembled sparc_start spherical_start iter_close iter_selected iter_blanket)
+[ ${#shots[@]} -gt 0 ] || shots=(iter_start iter_apart iter_assembled sparc_start spherical_start iter_close iter_selected iter_blanket \
+	iter_run-plasma iter_run-magnets.toroidal iter_run-magnets.solenoid iter_run-magnets.poloidal \
+	iter_run-blanket iter_run-divertor spherical_run-plasma spherical_run-blanket iter_paused)
 # Without this Godot imports every screenshot as a texture.
 mkdir -p screenshots && touch screenshots/.gdignore
 status=0
