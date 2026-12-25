@@ -58,6 +58,11 @@ borrowing the torch of `trellis2`). Installed without espeak-ng.
 | CPU, 4 threads, PyTorch, machine busy | 3x real time | about 3 s for an 8 s line |
 | RTX 3080, PyTorch | 41 to 43x real time | 0.2 s, using 1 GB of its memory |
 
+**Words it doesn't know go missing without a sound**, because espeak-ng (GPL) is what would have guessed them. Its
+dictionary lacks "tokamak" and "ITER". Give each such word its sounds before speaking:
+`pipeline.g2p.lexicon.golds.update({"tokamak": "tˈOkəmˌæk", "ITER": "ˈitəɹ"})`. Anything that ships it needs a
+check that every word of the knowledge base is known.
+
 The target is 1.5 s to first sound. The graphics card meets it easily, so the voice runs there; whether that costs
 frames in a headset is still to measure. The CPU would need shorter first sentences, streaming or the faster ONNX
 build.
