@@ -75,21 +75,22 @@ circling once in 5 s, nothing else running from the job queue. The target is 11.
 
 | ITER | Average | 99% of frames under | Slowest frame | GPU |
 |---|---|---|---|---|
-| Closed | 1.61 ms | 2.15 ms | 4.86 ms | 1.18 ms |
-| As it opens, cut away | 1.64 ms | 2.41 ms | 3.47 ms | 1.17 ms |
-| Fully apart | 1.63 ms | 2.49 ms | 5.09 ms | 1.15 ms |
-| With the power plant | 1.79 ms | 2.69 ms | 3.48 ms | 1.32 ms |
-| Wall blocks picked, four parts ghosted | 1.94 ms | 3.53 ms | 7.99 ms | 1.45 ms |
-| On foot in the chamber | 2.25 ms | 3.03 ms | 5.39 ms | 1.83 ms |
-| Halfway to fission, both machines there | 1.71 ms | 2.37 ms | 4.89 ms | 1.30 ms |
-| As it opens, no reflections | 1.42 ms | 2.27 ms | 2.71 ms | 0.83 ms |
+| Closed | 1.53 ms | 2.21 ms | 3.32 ms | 1.14 ms |
+| As it opens, cut away | 1.49 ms | 1.61 ms | 1.98 ms | 1.12 ms |
+| Fully apart | 1.49 ms | 1.56 ms | 2.06 ms | 1.12 ms |
+| With the power plant | 1.67 ms | 2.45 ms | 4.22 ms | 1.27 ms |
+| Wall blocks picked, four parts ghosted | 1.76 ms | 1.83 ms | 2.24 ms | 1.39 ms |
+| On foot in the chamber | 2.12 ms | 2.45 ms | 2.78 ms | 1.74 ms |
+| Halfway to fission, both machines there | 1.63 ms | 2.02 ms | 2.26 ms | 1.26 ms |
+| As it opens, no reflections | 1.20 ms | 1.41 ms | 1.71 ms | 0.82 ms |
 
-The other three designs average 1.46 to 1.83 ms, and 2.00 at most with the plant (spherical, 99% under 4.43). Two
-single frames came near or over the target: 10.56 ms (spherical with the plant) and 11.69 (fission as it opens).
+The other three designs average 1.36 to 1.58 ms, and 1.73 at most with the plant (spherical, 99% under 2.16). The
+slowest single frame was 8.73 ms (ITER, its toroidal magnets drawn at work).
 At most 204 draw calls and 549,000 primitives. Dynamic resolution never had to step down.
 
-**A new machine stops the picture for most of a second** while it is built: 0.84 s for fission beside ITER here,
-and 0.6 to 0.8 s of building alone for each tokamak. Making the parts solid for the first walk takes 0.17 s.
+**Another machine** is built on a worker thread while the one on show stays up (`MachineYard`, `BuiltExhibit`). It
+is ready after 1.0 to 1.3 s, no frame meanwhile takes over 11.7 ms, and the one in which it appears takes 27 to
+38 ms. That frame is over the target, as is making the parts solid for the first walk (0.14 s, in one go).
 
 So there is room for far more detail (`machine-detail`). Not measured: the headset, which draws several
 times as many pixels, once per eye.
