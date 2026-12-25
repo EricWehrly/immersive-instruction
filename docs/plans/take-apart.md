@@ -70,19 +70,26 @@ out; those fade and stop taking clicks until it is back.
 
 ## Frame time
 
-Measured 2026-12-24 with `tools/perf/exhibit_probe.tscn`: 1920x1080 window, RTX 3080, vsync off, camera
+Measured 2026-12-25 with `tools/perf/exhibit_probe.tscn`: 1920x1080 window, RTX 3080, vsync off, camera
 circling once in 5 s, nothing else running from the job queue. The target is 11.1 ms (90 fps).
 
 | ITER | Average | 99% of frames under | Slowest frame | GPU |
 |---|---|---|---|---|
-| Closed | 1.54 ms | 2.17 ms | 4.01 ms | 1.12 ms |
-| As it opens, cut away | 1.49 ms | 1.82 ms | 2.25 ms | 1.11 ms |
-| Fully apart | 1.48 ms | 1.85 ms | 2.62 ms | 1.10 ms |
-| Wall blocks picked, four parts ghosted | 1.74 ms | 2.06 ms | 2.77 ms | 1.37 ms |
-| As it opens, no reflections | 1.19 ms | 1.74 ms | 2.67 ms | 0.78 ms |
+| Closed | 1.61 ms | 2.15 ms | 4.86 ms | 1.18 ms |
+| As it opens, cut away | 1.64 ms | 2.41 ms | 3.47 ms | 1.17 ms |
+| Fully apart | 1.63 ms | 2.49 ms | 5.09 ms | 1.15 ms |
+| With the power plant | 1.79 ms | 2.69 ms | 3.48 ms | 1.32 ms |
+| Wall blocks picked, four parts ghosted | 1.94 ms | 3.53 ms | 7.99 ms | 1.45 ms |
+| On foot in the chamber | 2.25 ms | 3.03 ms | 5.39 ms | 1.83 ms |
+| Halfway to fission, both machines there | 1.71 ms | 2.37 ms | 4.89 ms | 1.30 ms |
+| As it opens, no reflections | 1.42 ms | 2.27 ms | 2.71 ms | 0.83 ms |
 
-SPARC and the spherical design average 1.49 to 1.55 ms. At most 141 draw calls and 523,000 primitives.
-Dynamic resolution never had to step down. Screen-space reflections cost about 0.3 ms.
+The other three designs average 1.46 to 1.83 ms, and 2.00 at most with the plant (spherical, 99% under 4.43). Two
+single frames came near or over the target: 10.56 ms (spherical with the plant) and 11.69 (fission as it opens).
+At most 204 draw calls and 549,000 primitives. Dynamic resolution never had to step down.
+
+**A new machine stops the picture for most of a second** while it is built: 0.84 s for fission beside ITER here,
+and 0.6 to 0.8 s of building alone for each tokamak. Making the parts solid for the first walk takes 0.17 s.
 
 So there is room for far more detail (`machine-detail`). Not measured: the headset, which draws several
 times as many pixels, once per eye.

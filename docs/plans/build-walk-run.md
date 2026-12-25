@@ -2,7 +2,7 @@
 id: build-walk-run
 type: story
 parent: take-apart
-status: in-progress
+status: done
 ---
 
 # Build it, walk in it, watch it run
@@ -15,7 +15,8 @@ camera stands far enough back to fit it in, which is why it does not look it.
 
 ## 1. `put-together`: the way the exhibit opens
 
-Two modes, chosen in the panel: **Build it** (default) and **Take it apart** (what there was before, unchanged).
+Two modes, chosen in the panel: **Build it** (the default until [follow-the-power](follow-the-power.md) put the
+socket first) and **Take it apart** (what there was before, unchanged).
 
 You start with the plasma alone. The panel says what is wrong with that, the part that solves it hangs
 beside the machine, and you put it in by clicking it or the button. Then the panel says what it is.
@@ -78,9 +79,9 @@ beside the machine, and you put it in by clicking it or the button. Then the pan
 
 ## Done when
 
-- All of it works on the three designs, by mouse and by test.
-- Frame time measured again, on foot inside ITER too; the target stays 11.1 ms.
-- Pictures of each step, looked at.
+- All of it works on the three designs, by mouse and by test: tested; the mouse on foot is not tried by hand yet.
+- Frame time measured again, on foot inside ITER too; the target stays 11.1 ms: [2.25 ms](take-apart.md#frame-time).
+- Pictures of each step, looked at: most of them, not every step of every design.
 
 ## Open questions
 

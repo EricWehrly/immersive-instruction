@@ -2,7 +2,7 @@
 id: follow-the-power
 type: story
 parent: take-apart
-status: in-progress
+status: done
 ---
 
 # Follow the power
@@ -31,8 +31,8 @@ a post in the hall, a monitor plugged into it, joules counting up. One button go
 | 7 | `tokamak.plasma` | Two kinds of hydrogen fusing. **Build it** starts here |
 
 - The camera eases from one station to the next. At each, that station's part runs and the rest goes quiet.
-- What flows is drawn in one colour family all the way: current in the wire, turning shaft, steam, water,
-  neutrons. It pauses and resumes with everything else.
+- What carries the power is drawn in one colour family all the way: current in the wire, turning shaft, steam,
+  hot water, neutrons. Water going back is blue. It all pauses and resumes with everything else.
 - Said once, at the outlet: a real plant has transformers and the grid between, and they are left out here.
 
 ## 2. `power-plant`: what stands around the machine
@@ -125,13 +125,18 @@ three change the same files.
 
 ## Done when
 
-- From a cold start you reach the plasma from the outlet with one button, and pause anywhere on the way.
-- With the plant hidden, the reactor's pictures match the ones from before this story.
-- Every number on the monitor has a source, or says it is estimated.
-- ITER to spherical and ITER to fission both walk forward and back, ending on the same machine you get by
-  picking it directly.
-- Every cue in the code is in the map, and the running ones stop on pause.
-- 90 fps at 1080p on the 3080 with the plant showing.
+| Goal | Checked by |
+|---|---|
+| From a cold start you reach the plasma from the outlet with one button, and pause anywhere on the way | `test_power_tour.gd` |
+| With the plant hidden, the reactor's pictures match the ones from before this story | ITER side by side, 2026-12-25: the same but for the two figures and the moving plasma |
+| Every number on the monitor has a source, or says it is estimated | `test_power.gd` |
+| ITER to spherical and ITER to fission both walk forward and back, ending on the same machine you get by picking it directly | `test_machine_change.gd` |
+| Every cue in the code is in the map, and the running ones stop on pause | `test_sfx_cues.gd`, `test_power_tour.gd` |
+| 90 fps at 1080p on the 3080 with the plant showing | [1.8 to 2.0 ms average](take-apart.md#frame-time), 11.1 allowed |
+
+**Seen in the pictures and left as they are:** the cold coolant pipes pass the reactor room's wall without a
+collar; the turbine and generator casings are dark on the camera's side; a white glare in the floor at the
+turbine stop, cause unknown; the control rods read as a dense gold thicket.
 
 ## Open questions
 
