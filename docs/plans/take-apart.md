@@ -61,11 +61,12 @@ out; those fade and stop taking clicks until it is back.
 | `tokamak-scene` | Hall, ITER, plasma, slider, click a part, three variants | You can take it apart and swap designs; tests and frame time recorded |
 | `lhc-dipole` | The second exhibit on the same parts | No change needed in `machine/` |
 | [`build-walk-run`](build-walk-run.md) | Build it from the plasma out; walk in it, with a person for scale; parts that work, with pause | See its plan |
+| [`follow-the-power`](follow-the-power.md) | A wall socket traced back to the plasma, the power plant, other energy sources, one design turned into another, sound cues | See its plan |
 | `machine-detail` | Ports, bolts, cooling pipes, supports, modelled in Blender per part | Side-by-side pictures for you to pick from |
 | `headset` | OpenXR, hands grab and pull parts, a panel you can read in there | 90 fps held in the Pico 4 with the ITER variant fully apart |
 
-`tokamak-scene` is done. `build-walk-run` came next because you asked for it (2026-12-25); `lhc-dipole` follows
-it, to test the structure while it is still cheap to change. `headset` can start any time after `tokamak-scene`.
+`tokamak-scene` is done. `build-walk-run` and `follow-the-power` came next because you asked for them (2026-12-25);
+`lhc-dipole` follows, to test the structure while it is still cheap to change. `headset` can start any time after `tokamak-scene`.
 
 ## Frame time
 

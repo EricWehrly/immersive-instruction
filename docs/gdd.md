@@ -10,13 +10,16 @@ Stand in front of a real machine, pull it apart, and ask it questions.
 
 ## What you do
 
-1. **Build it.** The way it opens: the plasma alone, then one part at a time, each answering the problem the
-   last one left.
-2. **Take it apart.** Pull one part, one layer, or everything; put it back.
-3. **Walk in it.** On foot at life size: the hall floor, among the magnets, inside the plasma chamber.
-4. **Watch it run.** Every part shows what it does, and all of it pauses and picks up where it stopped.
-5. **Vary it.** Change the design (ITER, SPARC, spherical) and see what had to change with it.
-6. **Ask.** Type, later speak; the answer comes from a knowledge base, later spoken, and the machine shows
+1. **Trace the power.** The way it opens: a wall socket with a joule monitor plugged in, followed back through
+   generator, turbine, steam and wall blocks to the plasma. The same monitor shows a battery, a diesel
+   generator, a fission reactor and the Hoover Dam.
+2. **Build it.** The plasma alone, then one part at a time, each answering the problem the last one left.
+3. **Take it apart.** Pull one part, one layer, or everything; put it back.
+4. **Walk in it.** On foot at life size: the hall floor, among the magnets, inside the plasma chamber.
+5. **Watch it run.** Every part shows what it does, and all of it pauses and picks up where it stopped.
+6. **Vary it.** Turn one design into another part by part (ITER, SPARC, spherical, a fission reactor), and hear
+   why each part changed.
+7. **Ask.** Type, later speak; the answer comes from a knowledge base, later spoken, and the machine shows
    the part being talked about.
 
 No score, no failure, no quiz *(assumed)*.
@@ -43,6 +46,9 @@ says so plainly, and every number in it has a source.
   because the core is too hot to give off visible light. Anything drawn for teaching (field lines, currents,
   neutrons) shows with the part it belongs to, and is labelled as a drawing.
 - A person stands by the machine for scale, except when you are the person.
+- The power plant around the reactor is plain grey, can be hidden, and does not come apart. The reactor is
+  always there to look at alone.
+- Sound: every moment that should be heard plays a named cue; the sounds themselves come later.
 
 ## Frame rate
 

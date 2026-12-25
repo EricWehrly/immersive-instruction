@@ -56,7 +56,8 @@ borrowing the torch of `trellis2`). Installed without espeak-ng.
 | | Speed | First line heard after |
 |---|---|---|
 | CPU, 4 threads, PyTorch, machine busy | 3x real time | about 3 s for an 8 s line |
-| GPU | not measured yet | |
+| RTX 3080, PyTorch | 41 to 43x real time | 0.2 s, using 1 GB of its memory |
 
-The target is 1.5 s to first sound, so on the CPU it needs shorter first sentences, streaming or the faster ONNX
+The target is 1.5 s to first sound. The graphics card meets it easily, so the voice runs there; whether that costs
+frames in a headset is still to measure. The CPU would need shorter first sentences, streaming or the faster ONNX
 build.
