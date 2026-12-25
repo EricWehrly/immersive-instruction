@@ -27,6 +27,7 @@ var figure: ScaleFigure
 var variant: StringName
 var machine: Node3D
 var resolution: DynamicResolutionController
+var workings: MachineWorkings
 
 var _floor: MeshInstance3D
 var _key: DirectionalLight3D
@@ -51,12 +52,14 @@ var _on_foot := false
 
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.VariantAsked, _on_variant_asked)
+	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.VariantAsked, _on_variant_asked)
+	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 
@@ -85,6 +88,9 @@ func _ready() -> void:
 	_floor.add_child(figure)
 	panel = ExhibitPanel.new()
 	add_child(panel)
+	add_child(MachineClock.new())
+	workings = MachineWorkings.new()
+	viewer.subject_anchor.add_child(workings)
 	if ProjectSettings.get_setting("edub_toolkit/dynamic_resolution/enabled", false):
 		resolution = DynamicResolutionController.new()
 		add_child(resolution)
@@ -105,12 +111,14 @@ func show_variant(wanted: StringName) -> void:
 		parts.append(child)
 	EventBus.emit(MachineEvents.ExhibitShown.new(variant, spec.title, spec.key_numbers()))
 	disassembly.set_machine(parts, true)
+	workings.set_machine(TokamakWorkings.build(spec), disassembly)
 	var whole := _merged(disassembly.boxes())
 	_base_height = whole.position.y
 	var radius := maxf(maxf(-whole.position.x, whole.end.x), maxf(-whole.position.z, whole.end.z))
 	visit.set_machine(spec, _floor_under(_base_height, whole.size.y), radius)
 	figure.stand_by(radius)
 	assembly.set_machine(TokamakBuilder.BUILD_ORDER)
+	_show_working(disassembly.selected)
 	_zoom = 1.0
 	_snap_frame = true
 	frame(0.0)
@@ -191,6 +199,16 @@ func _process(delta: float) -> void:
 func _on_variant_asked(event: MachineEvents.VariantAsked) -> void:
 	if event.variant != variant:
 		show_variant(event.variant)
+
+
+func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
+	_show_working(event.id)
+
+
+# With nothing selected, the plasma's.
+func _show_working(part_id: StringName) -> void:
+	if workings != null:
+		workings.show_for([part_id if part_id != &"" else &"tokamak.plasma"])
 
 
 func _on_assembly_changed(_event: MachineEvents.AssemblyChanged) -> void:

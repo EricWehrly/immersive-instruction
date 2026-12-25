@@ -102,7 +102,7 @@ func _part(id: StringName) -> MachinePart:
 	return part
 
 
-static func _is_cut(angle: float) -> bool:
+static func is_cut(angle: float) -> bool:
 	return absf(wrapf(rad_to_deg(angle), -180.0, 180.0)) < CUT_HALF_DEG + 0.1
 
 
@@ -161,7 +161,7 @@ func _cryostat() -> void:
 		ridge.append_array(seat)
 		for i in CRYOSTAT_RIBS:
 			var angle := TAU * (i + 0.5) / CRYOSTAT_RIBS
-			if _is_cut(angle) != cut:
+			if is_cut(angle) != cut:
 				continue
 			var half := rib * 0.35 / radius
 			body_trim.append(SolidSweep.revolve(TokamakSection.rectangle(
@@ -233,7 +233,7 @@ func _toroidal() -> void:
 	shape_outer.append(outer[0])
 	for i in coils:
 		var angle := TAU * (i + 0.5) / coils
-		var cut := _is_cut(angle)
+		var cut := is_cut(angle)
 		var piece := part.add_piece("coil_%d" % i, SolidSweep.radial(angle) * _travel["toroidal"])
 		piece.add_mesh(mesh, _materials.copper if bare else _materials.coil_case, angle, cut)
 		piece.add_mesh(band, _materials.clamp_steel if bare else _materials.copper, angle, cut)
@@ -299,7 +299,7 @@ func _vessel() -> void:
 	var shape_outer := _section.wall_arc(0.0, 360.0, far, 12)
 	for i in sectors:
 		var angle := TAU * i / sectors
-		var cut := _is_cut(angle)
+		var cut := is_cut(angle)
 		var piece := part.add_piece("sector_%d" % i, SolidSweep.radial(angle) * _travel["vessel"])
 		piece.add_mesh(skin, _materials.vessel, angle, cut)
 		piece.add_mesh(frame, _materials.clamp_steel, angle, cut)
@@ -321,7 +321,7 @@ func _blanket() -> void:
 	var shape_outer := _section.wall_arc(from, TokamakSection.DIVERTOR_FROM, _section.blanket_outer(), 10)
 	for i in sectors:
 		var angle := TAU * i / sectors
-		var cut := _is_cut(angle)
+		var cut := is_cut(angle)
 		var piece := part.add_piece("sector_%d" % i, SolidSweep.radial(angle) * _travel["blanket"])
 		piece.add_mesh(mesh, _materials.blanket, angle, cut)
 		_hulls(piece, shape_inner, shape_outer, angle - half, angle + half, 2, cut)

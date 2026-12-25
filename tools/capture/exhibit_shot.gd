@@ -4,6 +4,8 @@ extends RefCounted
 const SETTLE_MSEC := 3000
 
 var _started := -1
+var _paused_at := -1
+var _first: Image
 
 
 func setup(scene: Node) -> Variant:
@@ -16,6 +18,8 @@ func setup(scene: Node) -> Variant:
 		return false
 	if shot == "iter_close":
 		return _close_up(hall)
+	if shot.ends_with("paused"):
+		return _paused_pair(hall, shot)
 	return true
 
 
@@ -26,19 +30,24 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	var variant := StringName(shot.get_slice("_", 0))
 	if variant != hall.variant:
 		EventBus.emit(MachineEvents.VariantAsked.new(variant))
+	var state := shot.get_slice("_", 1)
 	# <design>_figure is the opening view; <design>_walk_<place> stands there.
-	if shot.get_slice("_", 1) == "figure":
+	if state == "figure":
 		return
-	if shot.get_slice("_", 1) == "walk":
+	if state == "walk":
 		var place: String = shot.get_slice("_", 2).to_upper()
 		EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place[place]))
 		return
-	if shot.get_slice("_", 1) == "build":
+	if state == "build":
 		for i in int(shot.get_slice("_", 2)) - 1:
 			EventBus.emit(MachineEvents.NextStepAsked.new())
 		return
 	EventBus.emit(MachineEvents.ModeAsked.new(false))
-	match shot.get_slice("_", 1):
+	if state.begins_with("run-"):
+		_show_working(hall, StringName("tokamak." + state.trim_prefix("run-")))
+		if shot.ends_with("_whole"):
+			EventBus.emit(MachineEvents.CutawayAsked.new(false))
+	match state:
 		"apart":
 			EventBus.emit(MachineEvents.SpreadAsked.new(1.0))
 		"mid":
@@ -50,6 +59,31 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 			for part in hall.disassembly.parts():
 				if part.id == id:
 					part.activate()
+
+
+# Out and back again, which leaves the part selected and home.
+func _show_working(hall: ExhibitHall, id: StringName) -> void:
+	for part in hall.disassembly.parts():
+		if part.id == id and id != &"tokamak.plasma":
+			part.activate()
+			part.activate()
+
+
+# Pauses, keeps one picture and lets screenshot.sh take the second some seconds later.
+func _paused_pair(hall: ExhibitHall, shot: String) -> bool:
+	if _paused_at < 0:
+		_paused_at = Time.get_ticks_msec()
+		EventBus.emit(MachineEvents.RunAsked.new(false))
+	var waited := Time.get_ticks_msec() - _paused_at
+	if _first == null and waited > 1500:
+		_first = hall.get_viewport().get_texture().get_image()
+		_first.save_png("res://screenshots/%s_first.png" % shot)
+	if waited < 6000:
+		return false
+	var second := hall.get_viewport().get_texture().get_image()
+	var metrics := _first.compute_image_metrics(second, false)
+	print("PAUSED_PAIR: 4.5 s apart, largest channel difference %d of 255" % int(metrics["max"]))
+	return true
 
 
 func _close_up(hall: ExhibitHall) -> Camera3D:

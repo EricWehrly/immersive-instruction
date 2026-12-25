@@ -8,7 +8,7 @@ const PLACE_LABELS := {MachineEvents.Place.HALL: "1 Hall", MachineEvents.Place.M
 		MachineEvents.Place.CHAMBER: "3 Chamber"}
 const PLACE_KEYS := {KEY_1: MachineEvents.Place.HALL, KEY_2: MachineEvents.Place.MAGNETS,
 		KEY_3: MachineEvents.Place.CHAMBER}
-const KEYS_LINE := "WASD walk   Shift run   Ctrl crouch   click: what is that   Esc frees the mouse   Backspace leave"
+const KEYS_LINE := "WASD walk   Shift run   Ctrl crouch   click: what is that   Space pause   Esc frees the mouse   Backspace leave"
 
 var place_buttons: Dictionary = {}
 var leave_button := Button.new()

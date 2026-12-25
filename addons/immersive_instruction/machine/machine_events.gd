@@ -32,6 +32,30 @@ class VariantAsked extends RefCounted:
 		variant = value
 
 
+## Asked for: everything that moves running, or stopped.
+class RunAsked extends RefCounted:
+	var running: bool
+
+	func _init(value: bool) -> void:
+		running = value
+
+
+## Happened: the machine's clock was told to run or stop.
+class RunChanged extends RefCounted:
+	var running: bool
+
+	func _init(value: bool) -> void:
+		running = value
+
+
+## Happened: a different set of workings is being drawn. Empty when none is.
+class WorkingsChanged extends RefCounted:
+	var captions: PackedStringArray
+
+	func _init(value: PackedStringArray) -> void:
+		captions = value
+
+
 ## Asked for: build the machine up one part at a time, or (false) take the whole one apart.
 class ModeAsked extends RefCounted:
 	var building: bool

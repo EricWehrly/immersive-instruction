@@ -6,7 +6,8 @@ const SECONDS := 5.0
 const SETTLE_SECONDS := 2.0
 const STATES: Array[String] = ["assembled", "start", "apart"]
 ## Picked: the blanket pulled out alone, which ghosts four parts.
-const ITER_STATES: Array[String] = ["picked", "start_no_reflections"]
+const ITER_STATES: Array[String] = ["picked", "start_no_reflections", "no_workings", "work_magnets.toroidal",
+		"work_magnets.solenoid", "work_magnets.poloidal", "work_blanket", "work_divertor"]
 
 var _hall: ExhibitHall
 
@@ -31,6 +32,9 @@ func _run() -> void:
 			EventBus.emit(MachineEvents.PutBackAsked.new())
 			EventBus.emit(MachineEvents.CutawayAsked.new(state != "assembled"))
 			environment.ssr_enabled = state != "start_no_reflections"
+			_hall.workings.visible = state != "no_workings"
+			if state.begins_with("work_"):
+				_hall.workings.show_for([StringName("tokamak." + state.trim_prefix("work_"))])
 			if state == "apart":
 				EventBus.emit(MachineEvents.SpreadAsked.new(1.0))
 			elif state == "picked":
