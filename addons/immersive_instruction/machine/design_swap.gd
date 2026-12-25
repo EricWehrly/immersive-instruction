@@ -1,0 +1,136 @@
+class_name DesignSwap
+extends Node3D
+## Holds two built machines and turns the first into the second one DesignDiffStep at a time: the leaving
+## part goes out along its own travel and vanishes, the arriving one comes in along its own.
+##
+## What is on show is a function of one number, how far through the steps, so going back undoes exactly.
+
+const STEP_RATE := 2.2
+const SCALE_RATE := 2.0
+const SETTLED := 0.0005
+## The share of a step the leaving part takes from its start, and the arriving part to its end.
+const MOVE_SHARE := 0.65
+## How far out a part is when it starts to fade.
+const FADE_FROM := 0.55
+
+## Size the second machine is drawn at, against its true size. 1 unless both are tokamaks.
+var shown_scale := 1.0
+
+var _from: Node3D
+var _to: Node3D
+var _steps: Array[DesignDiffStep] = []
+var _asked := 0
+var _at := 0.0
+var _at_ease := MotionEase.new()
+var _matched := 1.0
+var _true_size := false
+var _scale_ease := MotionEase.new()
+
+
+## Takes the two machines as its own, the first on show.
+func make(from_root: Node3D, to_root: Node3D, steps: Array[DesignDiffStep]) -> void:
+	_from = from_root
+	_to = to_root
+	_steps = steps
+	for machine: Node3D in [_from, _to]:
+		if machine.get_parent() == null:
+			add_child(machine)
+	var from_radius := _major_radius(_from)
+	var to_radius := _major_radius(_to)
+	_matched = from_radius / to_radius if from_radius > 0.0 and to_radius > 0.0 else 1.0
+	set_step(0, true)
+
+
+func steps() -> Array[DesignDiffStep]:
+	return _steps
+
+
+## `count` steps done, 0 to all of them.
+func set_step(count: int, at_once: bool = false) -> void:
+	_asked = clampi(count, 0, _steps.size())
+	_true_size = false
+	if at_once:
+		_at = _asked
+		shown_scale = _matched
+		_at_ease.reset()
+		_scale_ease.reset()
+		_apply()
+
+
+## Once every step is done, eases the second machine to its true size.
+func settle_true_size() -> void:
+	if _asked == _steps.size():
+		_true_size = true
+
+
+func set_cutaway(on: bool) -> void:
+	for machine: Node3D in [_from, _to]:
+		for part: MachinePart in machine.get_children():
+			part.set_cutaway(on)
+
+
+func is_settled() -> bool:
+	return _at == _asked and shown_scale == _scale_asked()
+
+
+func advance(delta: float) -> void:
+	if is_settled():
+		return
+	_at = _approach(_at_ease, _at, _asked, STEP_RATE, delta)
+	shown_scale = _approach(_scale_ease, shown_scale, _scale_asked(), SCALE_RATE, delta)
+	_apply()
+
+
+func _process(delta: float) -> void:
+	advance(delta)
+
+
+func _scale_asked() -> float:
+	return 1.0 if _true_size else _matched
+
+
+func _apply() -> void:
+	_to.scale = Vector3.ONE * shown_scale
+	# How far out each part is, 0 home to 1 gone. Every part of the second machine starts gone.
+	var leaving: Dictionary = {}
+	var arriving: Dictionary = {}
+	for i in _steps.size():
+		var done := clampf(_at - i, 0.0, 1.0)
+		if _steps[i].leaves != &"":
+			leaving[_steps[i].leaves] = smoothstep(0.0, MOVE_SHARE, done)
+		if _steps[i].arrives != &"":
+			arriving[_steps[i].arrives] = 1.0 - smoothstep(1.0 - MOVE_SHARE, 1.0, done)
+	_place(_from, leaving, 0.0)
+	_place(_to, arriving, 1.0)
+
+
+func _place(machine: Node3D, out: Dictionary, otherwise: float) -> void:
+	for part: MachinePart in machine.get_children():
+		var progress: float = out.get(part.id, otherwise)
+		part.set_present(progress < 1.0)
+		part.set_progress(progress)
+		part.set_ghost(smoothstep(FADE_FROM, 1.0, progress))
+
+
+func _approach(ease_state: MotionEase, current: float, target: float, rate: float, delta: float) -> float:
+	var next: float = ease_state.toward(current, target, rate, delta)
+	if absf(next - target) < SETTLED:
+		ease_state.reset()
+		return target
+	return next
+
+
+# Read off the plasma's own mesh, halfway between its inner and outer edge; 0 for a machine without one.
+static func _major_radius(machine: Node3D) -> float:
+	for part: MachinePart in machine.get_children():
+		if part.id != &"tokamak.plasma":
+			continue
+		var mesh := part.mesh_instances()[0].mesh
+		var nearest := INF
+		var farthest := 0.0
+		for point: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var radius := Vector2(point.x, point.z).length()
+			nearest = minf(nearest, radius)
+			farthest = maxf(farthest, radius)
+		return (nearest + farthest) * 0.5
+	return 0.0
