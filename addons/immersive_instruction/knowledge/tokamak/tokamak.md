@@ -7,6 +7,25 @@ asks:
   - Why is it a ring, like a doughnut?
   - Is fusion power real or theoretical?
   - Has a tokamak ever made energy?
+  - How does a tokamak hold the plasma?
+  - Explain what a tokamak is
+  - tokamak basics
+  - Why is a tokamak doughnut shaped?
+  - What is the reason for a torus geometry?
+  - Why not use a straight tube instead of a ring?
+  - why donut
+  - why is the fusion machine a circle
+  - What two magnetic fields are combined in a tokamak?
+  - Why does the magnetic field spiral?
+  - What is a plasma?
+  - Why can magnets steer the gas?
+  - Are tokamaks real or just theory?
+  - Have any tokamaks actually been built and run?
+  - How do you bottle something hot enough to fuse with magnets?
+  - magnetic confinement in a doughnut chamber
+  - A tokamak uses magnets to suspend a ring of extremely hot gas so its atoms can fuse.
+  - The ring shape has no open ends for the gas to leak from.
+  - why is there a hole in the middle of the fusion ring
 sources:
   - https://en.wikipedia.org/wiki/Tokamak
   - https://en.wikipedia.org/wiki/Joint_European_Torus

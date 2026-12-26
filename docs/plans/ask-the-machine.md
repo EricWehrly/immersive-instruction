@@ -13,9 +13,9 @@ then spoken.
 ## First requirement: typed question, written answer
 
 ```
-question -> sentence matcher: how well does -> 0.82 and over:  the entry, as written
-            the best entry fit?                0.65 to 0.82:   "The closest I have", and two more to pick from
-                                               under 0.65:     "I don't know that one" + a line in the gap log
+question -> sentence matcher: how well does -> 0.89 and over:  the entry, as written
+            the best entry fit?                0.55 to 0.89:   "The closest I have", and two more to pick from
+                                               under 0.55:     "I don't know that one" + a line in the gap log
 ```
 
 No writing model. You chose this on 2026-12-26: it cannot invent, and it leaves the graphics card to the picture.
@@ -57,11 +57,37 @@ would show which entries need rewording, at the price of a longer log.
 Two more sets were written without seeing the entries. Each was scored once before anything was changed for it,
 then used to patch the entries, so only its first score is a fair one:
 `questions_fresh.json` (41: 29 answerable, 12 not, after moving one that an entry did answer) and
-`questions_third.json` (45: 27 answerable, 18 not). A clean score now needs a fourth.
+`questions_third.json` (45: 27 answerable, 18 not).
+
+`questions_reworded.json` is those three sets, each question asked eight other ways (1,314). `questions_unseen.json`
+is 90 more (60 answerable, 30 not), written without seeing the entries or the added `asks`, and never read miss by
+miss: keep it that way.
 Run: `godot.sh --headless res://tools/ask/ask_eval.tscn -- questions=res://tests/ask/questions.json out=logs/ask.json`,
 with Ollama running. The unit tests use a stand-in for the matcher and need nothing.
 
-## Results: the sentence matcher
+## Results: many more `asks`
+
+Each entry gained about 20 `asks`, other ways of asking and of saying its facts, written from the entries and the
+misses on the reworded questions. Phrasings with a bare "it" or "this" were left out: they fit every entry.
+
+The 60 answerable unseen questions, through `ask_eval`:
+
+| | Few `asks`, cuts 0.82 / 0.65 | Many, cuts 0.89 / 0.55 |
+|---|---|---|
+| Right entry first | 57% | 73% |
+| In the first three | 80% | 92% |
+| A right entry on show | 30% | 85% |
+| Wrongly "I don't know" | 68% | 10% |
+| Shown as sure, wrong | 1 | 0 |
+| 30 gaps declined | 70% | 43% |
+
+On the reworded third set a right entry is on show for 91% (65% before). The price of the looser `CLOSE` is that about
+half of what cannot be answered gets a "closest" entry. Stricter (0.745) declines 8 gaps in 10 and shows a right entry
+for only 37% of the unseen questions. Looser is the default *(decided by default)*.
+
+Both the questions and the `asks` were written by Claude, so real visitors will probably do worse.
+
+## Results: the sentence matcher, before the added `asks`
 
 First, each set on the entries as they stood before that set was used to patch them:
 
@@ -91,16 +117,17 @@ nothing broke, not as a score:
 
 | Set | Sure and right | Sure, wrong | Closest, right first | Closest, right among three | Closest, wrong | Wrongly "I don't know" | Gaps: sure, closest, "I don't know" |
 |---|---|---|---|---|---|---|---|
-| `questions.json` | 33 | 1 | 5 | 0 | 0 | 1 | 2, 7, 11 |
-| `questions_fresh.json` | 20 | 2 | 5 | 1 | 0 | 1 | 0, 5, 7 |
-| `questions_third.json` | 12 | 0 | 10 | 2 | 0 | 3 | 1, 2, 15 |
-| `questions_pointing.json` | 11 | 0 | 3 | 0 | 0 | 0 | 0, 0, 2 |
+| `questions.json` | 31 | 0 | 9 | 0 | 0 | 0 | 1, 11, 8 |
+| `questions_fresh.json` | 19 | 1 | 9 | 0 | 0 | 0 | 1, 5, 6 |
+| `questions_third.json` | 14 | 0 | 11 | 2 | 0 | 0 | 1, 9, 8 |
+| `questions_pointing.json` | 9 | 0 | 5 | 0 | 0 | 0 | 0, 2, 0 |
 
-Known misses, all shown as if sure: "What stops the nuclear reaction in the fission reactor?" gives fission in
-general, not the control rods; "What stops the plasma from melting the walls?" gives disruptions; "What company made
-the steam turbine in this room?" gives the turbine; "What year was the Hoover Dam built?" gives the energy sources.
+Known misses, all shown as if sure: "Why does water go in the fission reactor if it's supposed to get hot? Wouldn't
+it just boil away?" gives fission in general; three gaps get a near entry (who made the steam turbine here, the critical
+current of SPARC's tape, litres of diesel to a gram of fusion fuel).
 
-Without the title in place of "it", 3 of the 14 pointing questions find their entry first; with it, 14.
+Without the title in place of "it", 3 of the 14 pointing questions found their entry first (before the added `asks`);
+with it, 14.
 
 Two extra checks for the gaps, a duplicate-question model and a reading model (82 MB each), gained too little and
 were deleted.

@@ -1,6 +1,30 @@
 ---
 id: sparc-spherical
 title: SPARC and the spherical tokamak
+asks:
+  - What is the difference between SPARC and the spherical tokamak?
+  - SPARC versus the spherical tokamak
+  - How does the ball shaped one differ from SPARC?
+  - compare spark with NSTX-U
+  - Two ways of making a small tokamak, what are they?
+  - Which small machine has the stronger field, SPARC or the spherical one?
+  - Is SPARC the same kind of small tokamak as the round one?
+  - Strong magnets or a squashed shape: which small design does what?
+  - Why does SPARC use superconductors and the spherical one copper?
+  - Does the spherical tokamak have a cryostat like SPARC's?
+  - SPARC or the round one, which handles more heat at the divertor?
+  - blanket in SPARC compared with the spherical tokamak
+  - vessel shape of SPARC against the spherical machine
+  - central solenoid room in SPARC and the spherical one
+  - fuel used by SPARC compared to the spherical tokamak
+  - poloidal field coils of SPARC and the spherical tokamak
+  - How do the two compact tokamaks compare?
+  - spark vs the apple shaped one
+  - SPARC shrinks a tokamak with a very strong field; the spherical design shrinks it by closing up the hole.
+  - SPARC has high-temperature superconducting coils and the spherical machine has copper ones.
+  - SPARC burns deuterium with tritium, the round machine runs on deuterium alone.
+  - SPARC needs a vacuum flask for its cold magnets and the spherical one needs none.
+  - SPARC's ring holds a ring of plasma, while the spherical vessel is almost a ball with a post down the middle.
 sources:
   - https://en.wikipedia.org/wiki/SPARC_(tokamak)
   - https://en.wikipedia.org/wiki/National_Spherical_Torus_Experiment

@@ -7,6 +7,26 @@ asks:
   - What are the thin rods?
   - Where does the heat come from?
   - Can it be switched off?
+  - What does a fission reactor burn?
+  - What is inside the fuel rods?
+  - uranium pellets in metal tubes, is that the fuel
+  - How long are the fuel rods?
+  - How many fuel bundles are in the core?
+  - What makes the fission reactor hot?
+  - Why does the core need no power to keep reacting?
+  - What is decay heat?
+  - decay heat after reactor shutdown
+  - Is the fuel still hot after the reactor is turned off?
+  - Does switching off a fission reactor stop it heating?
+  - after shutdown do the rods carry on giving off heat
+  - how much warmth is left in the core an hour after switch off
+  - Why must a shut down reactor still be cooled?
+  - Can you just turn a nuclear core off?
+  - is the fission fuel still cooking when its off
+  - residual heat in spent core a day later
+  - core of the fission reactor what is in it
+  - Uranium pellets are stacked in thin metal tubes and grouped into square bundles.
+  - Turning the reactor off does not turn the heat off straight away.
 sources:
   - https://en.wikipedia.org/wiki/Pressurized_water_reactor
   - https://www.nrc.gov/docs/ML1117/ML11171A331.pdf

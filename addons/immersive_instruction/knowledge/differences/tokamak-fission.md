@@ -1,6 +1,32 @@
 ---
 id: tokamak-fission
 title: Fusion and fission
+asks:
+  - What does a fission reactor have instead of a tokamak's magnets?
+  - Why does fission need no magnetic coils?
+  - Tokamak versus fission reactor, part by part
+  - What is the equivalent of this tokamak part in a fission reactor?
+  - Why does only fission need control rods?
+  - Why is fusion hard to keep going but fission hard to hold back?
+  - Does a fission reactor have a divertor?
+  - What happens to the ash in fission compared with fusion?
+  - Does a fission reactor have a blanket?
+  - What does the job of the blanket in a fission reactor?
+  - How are the fission pressure vessel and the tokamak vacuum vessel different?
+  - One vessel keeps air out and the other keeps water in, explain
+  - Why doesn't fission have a cryostat?
+  - Is there a fission version of the cryostat?
+  - Does the tokamak have a concrete shield like the fission reactor?
+  - Does the spherical tokamak have a containment building?
+  - Why don't the fuel rods need steering like plasma does?
+  - solid fuel versus plasma, why the difference in machines
+  - Where are the magnets in the fission one?
+  - Solid uranium stays put, so a fission reactor needs no magnets to hold its fuel.
+  - Fusion stops by itself if the gas cools, while splitting uranium carries on unless rods soak up neutrons.
+  - A tokamak's vessel keeps air out; a fission reactor's vessel keeps high pressure water in.
+  - Fission's leftovers stay locked in the rods, whereas a tokamak has to drain helium away.
+  - In a fission reactor the water around the fuel does the work of a tokamak's blanket.
+  - The tokamak's outer flask is for cold; the fission reactor's outer building is for holding in leaks.
 sources:
   - https://en.wikipedia.org/wiki/Tokamak
   - https://en.wikipedia.org/wiki/ITER

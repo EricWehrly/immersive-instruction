@@ -7,6 +7,29 @@ asks:
   - How strong is a tesla?
   - How cold are the magnets?
   - What are the magnets made of?
+  - What does superconducting mean?
+  - Why must the magnets be kept so cold?
+  - why chill the magnets when the middle is boiling hot
+  - why do the coils need to be freezing
+  - What happens to a superconductor if it warms up?
+  - How cold do ITER's magnets get?
+  - magnet operating temperature in kelvin
+  - Is liquid helium used to cool the magnets?
+  - What material are the magnet windings?
+  - What is niobium-tin?
+  - What is special about SPARC's superconductor?
+  - high temperature superconductor
+  - Why not use ordinary copper wire for the magnets?
+  - Why does a superconductor not heat up?
+  - What is a tesla?
+  - MRI scanner strength versus tokamak magnets
+  - zero electrical resistance
+  - y r the magnets so chilly
+  - A superconductor carries huge currents with no resistance, but only when very cold.
+  - If the magnets warm up they lose that property.
+  - ITER uses niobium-tin cooled by liquid helium to near absolute zero.
+  - SPARC's newer material copes with warmer temperatures and stronger fields.
+  - Tokamak fields are thousands of times stronger than a fridge magnet.
 sources:
   - https://en.wikipedia.org/wiki/Superconductivity
   - https://en.wikipedia.org/wiki/ITER

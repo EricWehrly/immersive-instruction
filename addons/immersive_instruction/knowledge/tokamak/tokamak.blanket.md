@@ -7,6 +7,28 @@ asks:
   - What does the blanket do?
   - Where does the energy come out?
   - Where does the tritium come from?
+  - What is the breeding blanket?
+  - Why is there a blanket in a fusion machine?
+  - is the blanket there to keep it warm like bedding
+  - What lines the inside wall of the tokamak?
+  - What are those tiles on the inner wall?
+  - What catches the neutrons?
+  - Where do the fast neutrons go and what stops them?
+  - Where is the fusion energy captured?
+  - How is the neutrons' energy turned into heat?
+  - How many blanket modules does ITER have?
+  - Is the first wall beryllium or tungsten?
+  - plasma facing wall material
+  - How would a reactor make tritium from lithium inside the wall?
+  - Why does the spherical tokamak only have tiles instead of a blanket?
+  - neutron absorbing wall of blocks
+  - what takes the battering from the plasma side
+  - wot does the blankit do
+  - Where would the steam heat come from in a fusion power station?
+  - A wall of blocks around the plasma stops the fast neutrons and warms up.
+  - Neutrons carry no charge, so magnets cannot hold them and most of the energy goes with them.
+  - A future blanket would also breed tritium from lithium.
+  - ITER's wall facing was switched from beryllium to tungsten.
 sources:
   - https://en.wikipedia.org/wiki/ITER
   - https://fusionforenergy.europa.eu/the-device/

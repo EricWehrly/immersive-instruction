@@ -7,6 +7,33 @@ asks:
   - Where does deuterium come from?
   - Will we run out of fusion fuel?
   - Is tritium dangerous?
+  - What do fusion reactors run on?
+  - What are deuterium and tritium?
+  - what stuff does fusion eat
+  - Which isotopes of hydrogen are used for fusion?
+  - Where do we get the fuel for fusion?
+  - Is deuterium taken from seawater?
+  - source of tritium supply
+  - How is tritium made?
+  - Why is tritium so scarce?
+  - half-life of tritium
+  - How much tritium is produced each year?
+  - Is there enough fusion fuel to last?
+  - Could the world run short of fuel for fusion?
+  - will fusion fuel run dry like oil
+  - is there plenty of fusion juice to go round
+  - How many years would the lithium last for fusion?
+  - What is lithium needed for in fusion?
+  - Can a fusion plant breed its own fuel?
+  - Is tritium harmful to people?
+  - where dose deuterium come from
+  - raw materials for fusion power
+  - supply of fusion fuel long term
+  - Fusion burns two heavy forms of hydrogen called deuterium and tritium.
+  - Seawater holds a vast store of deuterium.
+  - Tritium hardly occurs naturally and today comes mainly from one type of fission reactor.
+  - A fusion power station would need to breed tritium from lithium.
+  - Supplies of fusion fuel could last thousands to millions of years.
 sources:
   - https://en.wikipedia.org/wiki/ITER
   - https://en.wikipedia.org/wiki/Deuterium

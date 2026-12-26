@@ -6,6 +6,27 @@ asks:
   - What does the word tokamak mean?
   - When was the first tokamak built?
   - How old is the idea?
+  - Who came up with the tokamak design?
+  - Which scientists invented the tokamak?
+  - inventor of the doughnut fusion machine
+  - Was the tokamak a Russian invention?
+  - Which country first thought of the tokamak?
+  - Who were Sakharov and Tamm?
+  - When was the tokamak idea conceived?
+  - What year did the first tokamak run?
+  - What was T-1?
+  - Where was the first tokamak?
+  - origin of the word tokamak
+  - What is tokamak short for?
+  - why is it called a tokamak
+  - history of the tokamak
+  - What did T-3 achieve in 1968?
+  - Why did the West start building tokamaks?
+  - who dreamt this contraption up in the first place
+  - How long have tokamaks been around?
+  - Soviet physicists Andrei Sakharov and Igor Tamm devised the tokamak around 1950.
+  - The first tokamak started up in Moscow in 1958.
+  - British scientists confirmed the Soviet temperature results, and labs worldwide then copied the design.
 sources:
   - https://en.wikipedia.org/wiki/Tokamak
 ---

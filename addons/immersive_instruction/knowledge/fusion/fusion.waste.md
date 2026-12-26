@@ -6,6 +6,28 @@ asks:
   - Is fusion radioactive?
   - What happens to the helium?
   - Is fusion clean?
+  - What waste does fusion produce?
+  - Is there radioactive waste from fusion?
+  - does a fusion reactor become radioactive
+  - Is fusion a clean energy source or does it leave nasty stuff?
+  - What is the exhaust gas of fusion?
+  - What becomes of the helium ash?
+  - Is the helium from fusion radioactive?
+  - How long will a retired fusion machine stay radioactive?
+  - neutron activation of reactor walls
+  - Why are robots used to handle old fusion parts?
+  - Does fusion leave spent fuel behind?
+  - fusion waste compared with fission waste
+  - will fusion irradiate things
+  - does fusion leave anything dangerous behind for thousands of years
+  - radioactivity from fusion
+  - is fushion waste safe after a while
+  - byproducts of fusion
+  - Fusion's ash is harmless helium, which is pumped out at the bottom.
+  - Neutrons make the surrounding metal radioactive for many decades.
+  - Worn components must be handled by robots.
+  - Unlike fission, fusion leaves no spent fuel that stays hazardous for millennia.
+  - The tritium fuel is itself radioactive.
 sources:
   - https://en.wikipedia.org/wiki/Fusion_power
   - https://en.wikipedia.org/wiki/ITER

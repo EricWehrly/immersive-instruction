@@ -7,6 +7,34 @@ asks:
   - What is break-even?
   - What is Q?
   - What did the National Ignition Facility do?
+  - Has fusion achieved net energy gain?
+  - net energy from fusion yet?
+  - has scientific breakeven been reached
+  - Has any experiment had Q above 1?
+  - What does the Q value of a fusion machine mean?
+  - fusion gain factor
+  - Has anyone ever got more out of fusion than went in?
+  - did fusion ever actually turn a profit on energy
+  - Is it true fusion output has beaten input?
+  - were those fusion breakthrough headlines real
+  - is fusion energy gain real or just hype
+  - output vs input: has fusion won yet
+  - Does any fusion shot give back more than the heating put in?
+  - What happened with the laser fusion result in December 2022?
+  - National Ignition Facility net gain
+  - What was JET's Q?
+  - What Q is ITER aiming for?
+  - What gain does SPARC hope to get?
+  - Did the laser experiment use less power than it made overall?
+  - What is the best Q ever achieved?
+  - Has a tokamak broken even?
+  - do they get back more energy than they spend making fusion
+  - has fushion made a gain ever
+  - surplus energy from fusion, ever demonstrated?
+  - Only the laser facility in America has released more fusion energy than the light delivered to its fuel.
+  - Q compares fusion energy out with heating energy in, and one means break-even.
+  - Counting all the electricity to run the lasers, the building still used much more than it produced.
+  - ITER is aiming for ten times more fusion power than heating.
 sources:
   - https://en.wikipedia.org/wiki/Fusion_energy_gain_factor
   - https://en.wikipedia.org/wiki/National_Ignition_Facility

@@ -1,6 +1,32 @@
 ---
 id: iter-sparc
 title: ITER and SPARC
+asks:
+  - What is the difference between ITER and SPARC?
+  - ITER versus SPARC
+  - How does SPARC differ from ITER?
+  - compare spark and iter
+  - Why is SPARC so much smaller than ITER?
+  - How can SPARC get big power out of far less volume than ITER?
+  - How does the small one keep up with ITER's output?
+  - Which is bigger, ITER or SPARC, and by how much?
+  - ITER or SPARC, whose magnets are stronger?
+  - Do ITER and SPARC use the same superconductor?
+  - niobium-tin versus the newer superconductor in SPARC
+  - Is ITER's cryostat bigger than SPARC's?
+  - Whose pulses last longer, ITER or SPARC?
+  - Are SPARC's poloidal coils smaller than ITER's?
+  - difference between ITER's and SPARC's divertor
+  - How do the blankets in ITER and SPARC compare?
+  - vacuum vessel of SPARC compared with ITER
+  - How much fusion power does each aim for, ITER and SPARC?
+  - whats spark got that iter hasnt
+  - How do ITER's and SPARC's central solenoids compare?
+  - SPARC is far smaller than ITER but uses a much stronger magnetic field.
+  - The newer superconductor in SPARC is what lets the whole machine shrink.
+  - ITER aims for 500 megawatts from a big ring, SPARC for 140 from a little one.
+  - ITER holds its pulses for minutes while SPARC manages about ten seconds.
+  - Both need a sealed vessel, a divertor and a cold flask, at very different sizes.
 sources:
   - https://en.wikipedia.org/wiki/ITER
   - https://en.wikipedia.org/wiki/SPARC_(tokamak)

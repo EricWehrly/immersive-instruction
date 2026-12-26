@@ -8,6 +8,32 @@ asks:
   - How do ITER, SPARC and the spherical tokamak compare?
   - Which one makes electricity?
   - Which of the four makes the most electricity today?
+  - Which of these machines is the largest?
+  - Rank the four machines by size
+  - Which tokamak has the highest magnetic field?
+  - whos got the beefiest magnets out of the lot
+  - highest tesla of all the machines
+  - Which of these reactors operates at the strongest field?
+  - Which one puts out the most heat?
+  - most powerful machine here
+  - Which of the four gives the most megawatts?
+  - Do any of the tokamaks feed the grid?
+  - which one is the winner for power
+  - Compare the machines for me
+  - How do the three tokamaks stack up against each other?
+  - Which tokamak is the smallest?
+  - ITER vs SPARC vs spherical: size, field and power
+  - biggest tokamak out of the three
+  - Which machine here makes the least heat?
+  - whats the diffrence in size between all of them
+  - Is the fission one more powerful than the fusion ones?
+  - Which of the exhibits is real working power and which are experiments?
+  - league table of the machines
+  - ITER is the biggest of the tokamaks and the spherical one the smallest.
+  - SPARC has the most powerful magnetic field of the machines here.
+  - The fission reactor gives out far more heat than any of the tokamaks.
+  - Only the fission reactor produces electricity today.
+  - The spherical tokamak makes hardly any heat at all.
 sources:
   - https://en.wikipedia.org/wiki/ITER
   - https://doi.org/10.1017/S0022377820001257

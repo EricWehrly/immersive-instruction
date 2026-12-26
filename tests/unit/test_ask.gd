@@ -4,7 +4,8 @@ extends GutTest
 const LOG := "user://test_knowledge_gaps.jsonl"
 const MEMORY := "user://test_sentence_vectors.bin"
 const QUESTIONS := ["res://tests/ask/questions.json", "res://tests/ask/questions_fresh.json",
-		"res://tests/ask/questions_third.json", "res://tests/ask/questions_pointing.json"]
+		"res://tests/ask/questions_third.json", "res://tests/ask/questions_pointing.json",
+		"res://tests/ask/questions_reworded.json", "res://tests/ask/questions_unseen.json"]
 
 
 ## Two texts are as alike as the words they share. `alike` scales that for a question, down from 1.
@@ -73,7 +74,7 @@ func _desk() -> QuestionDesk:
 
 
 ## Asks a new desk for the central solenoid, which it finds with just that sureness.
-func _ask_with(sureness: float, question := "Central solenoid") -> void:
+func _ask_with(sureness: float, question := "What is the tall pillar in the centre of the doughnut?") -> void:
 	var desk := _desk()
 	EventBus.emit(MachineEvents.ExhibitShown.new(MachineDesign.of(&"sparc")))
 	EventBus.emit(MachineEvents.PartChosen.new(&"tokamak.divertor"))

@@ -6,6 +6,24 @@ asks:
   - What is the steel ring around the plasma?
   - What does the vacuum vessel do?
   - Why does it need a vacuum?
+  - What is the vacuum vessel?
+  - the sealed doughnut shaped steel container
+  - Why is the air pumped out of the tokamak?
+  - What would air do to the plasma?
+  - Is there a vacuum inside the ring?
+  - How much fuel is in ITER's vessel at once?
+  - Why does the vessel have a double wall?
+  - Is there water between the vessel walls?
+  - What is the first barrier against tritium escaping?
+  - How many sectors make up the vessel?
+  - Is the vessel welded together from slices?
+  - What openings does the real vessel have?
+  - Where are the ports for heating beams and cameras?
+  - why no air allowed inside
+  - the steel doughnut skin round the gas
+  - how is the plasma chamber put together
+  - Even ordinary air would chill and ruin the plasma.
+  - Nine wedge-shaped sectors are welded together on site.
 sources:
   - https://fusionforenergy.europa.eu/the-device/
   - https://en.wikipedia.org/wiki/ITER

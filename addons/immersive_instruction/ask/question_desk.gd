@@ -5,8 +5,8 @@ extends Node
 
 ## How sure the matcher has to be to show an entry as the answer, and to show any at all. Measured for
 ## all-minilm (docs/plans/ask-the-machine.md): another model, or many more `asks`, needs them measured again.
-const SURE := 0.82
-const CLOSE := 0.65
+const SURE := 0.89
+const CLOSE := 0.55
 const CLOSEST_SHOWN := 3
 
 var vectors := SentenceVectors.new()

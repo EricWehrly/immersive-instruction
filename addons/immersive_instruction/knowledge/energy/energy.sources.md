@@ -7,6 +7,29 @@ asks:
   - How much power does the Hoover Dam make?
   - How much electricity could ITER or SPARC make?
   - How much power can a wall socket give?
+  - What is the output of a typical nuclear power station?
+  - how many megawatts does a fission reactor put out in electricity
+  - How does a nuclear reactor compare with the Hoover Dam?
+  - is a reactor more powerful than a hydroelectric dam
+  - reactor vs dam, which makes more
+  - Hoover Dam output
+  - How many diesel generators would equal one reactor?
+  - diesel generator power compared to a nuclear plant
+  - How much does a big diesel generator produce?
+  - How many watts can a household socket deliver?
+  - max power from a plug in the wall
+  - If ITER drove a steam turbine, how much electricity would it give?
+  - What would SPARC's heat be worth as electricity?
+  - How much electricity is the ARC plant meant to make?
+  - How much could ITER or SPARC put on the grid?
+  - Compare the power of different electricity sources
+  - how does fusion stack up against diesel and dams
+  - Which makes more electricity, a dam or a nuclear power station?
+  - How big is a gigawatt reactor next to everyday generators?
+  - power output league: socket, generator, reactor, dam
+  - A typical fission reactor supplies around a thousand megawatts of electricity, about half of what the Hoover Dam manages flat out.
+  - A normal American plug socket tops out at around 1,800 watts.
+  - The planned ARC fusion plant is intended to supply 400 megawatts.
 sources:
   - https://www.energy.gov/ne/articles/infographic-how-much-power-does-nuclear-reactor-produce
   - https://www.usbr.gov/lc/hooverdam/faqs/powerfaq.html

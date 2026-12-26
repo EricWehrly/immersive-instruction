@@ -6,6 +6,24 @@ asks:
   - What are the horizontal rings for?
   - What do the poloidal field coils do?
   - How is the plasma shaped?
+  - What are the flat circular coils above and below?
+  - What are the big horizontal hoops round the machine?
+  - Which magnets shape the plasma?
+  - What stops the plasma ring drifting up or down?
+  - What keeps the plasma centred?
+  - What pulls the plasma's lower edge toward the divertor?
+  - Why would a loop of current try to expand?
+  - PF coils purpose
+  - poloidal field coils explained
+  - How many poloidal coils does ITER have?
+  - How wide is the biggest poloidal coil?
+  - Why are some coils built on the ITER site?
+  - Why do the ring coils' currents keep changing?
+  - what are the flat rings for
+  - vertical stability control magnets
+  - Flat ring magnets around the machine position and shape the plasma.
+  - Their currents are adjusted constantly to stop the plasma drifting.
+  - ITER has six, several too large to ship and so wound on site.
 sources:
   - https://fusionforenergy.europa.eu/the-device/
   - https://en.wikipedia.org/wiki/ITER

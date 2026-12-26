@@ -7,6 +7,26 @@ asks:
   - What is the monitor showing?
   - Does this socket really get fusion power?
   - Why do the numbers differ so much?
+  - What does the joule meter show?
+  - What is that counter next to the socket?
+  - Define a joule
+  - how much is one joule
+  - What is being counted on the display?
+  - Does any fusion electricity reach real sockets yet?
+  - Is the socket here getting real fusion energy?
+  - Has a fusion machine ever powered a plug?
+  - Do fission plants really supply sockets?
+  - Why are the readings on the monitor so different between machines?
+  - why is the number on the meter bigger for one than another
+  - What's the gadget counting the energy?
+  - joules per second on the monitor
+  - is this fake, the fusion socket
+  - Which parts past the machine wall are imaginary?
+  - the box that counts joules
+  - The monitor tallies the joules arriving along the wire and the rate they arrive.
+  - One joule is roughly the effort of raising an apple by a metre.
+  - No fusion machine has ever supplied a socket; that part of the display is hypothetical.
+  - Fission stations do power real sockets.
 sources:
   - https://en.wikipedia.org/wiki/Joule
   - https://en.wikipedia.org/wiki/ITER
