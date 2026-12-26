@@ -14,6 +14,6 @@ sources:
 
 The ash of fusion is helium, the gas in party balloons. It is not radioactive. The divertor at the bottom of the machine pumps it out, so that it does not choke the plasma.
 
-The machine itself does become radioactive. Fast neutrons hit the metal around the plasma and change some of its atoms. Most of that would stay radioactive for about 50 years, and some for another 100. Robots have to handle the worn parts.
+The machine itself does become radioactive. Fast neutrons hit the metal around the plasma and change some of its atoms. It would be dangerous for about 50 years, and weakly radioactive for about 100 years after that. Robots have to handle the worn parts.
 
 There is no spent fuel like a fission reactor's, which stays dangerous for thousands of years. Tritium, one of the two fuels, is radioactive and loses half its strength every 12.3 years.

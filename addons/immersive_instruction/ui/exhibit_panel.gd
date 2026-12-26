@@ -1,7 +1,8 @@
 class_name ExhibitPanel
 extends CanvasLayer
 ## The side panel: mode and design, the power trace, the build steps or the take-apart controls with the
-## design's numbers, and the selected part's text. It only raises MachineEvents and shows what MachineEvents report.
+## design's numbers, the selected part's text, and the box to ask in. It only raises MachineEvents and shows
+## what MachineEvents report.
 
 const WIDTH := 440.0
 const COLORS := {
@@ -43,6 +44,7 @@ var part_text := Label.new()
 var numbers := GridContainer.new()
 var walk_button := Button.new()
 var visit_block := VisitBlock.new()
+var question_block := QuestionBlock.new()
 
 var _design: MachineDesign
 var _frame := PanelContainer.new()
@@ -162,6 +164,7 @@ func _ready() -> void:
 	part_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	part_text.add_theme_font_size_override("font_size", 16)
 	_part_scroll.add_child(part_text)
+	column.add_child(question_block)
 	_hint.theme_type_variation = UiBaseTheme.NOTE
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_hint)

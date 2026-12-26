@@ -15,7 +15,7 @@ sources:
 
 The middles of atoms all carry a positive charge, so they push each other away. They only join if they hit very fast, and in a gas, fast means hot.
 
-The Sun manages at about 15 million degrees because its own weight squeezes the gas so hard. No machine can squeeze like that, so it has to be hotter instead: ITER aims for 150 million degrees, ten times the Sun's core.
+The Sun manages at about 15 million degrees because its own weight squeezes the gas so hard. No machine can squeeze like that, so it has to be hotter than the Sun instead: ITER aims for 150 million degrees, ten times the Sun's core.
 
 The machine does not melt because the plasma never rests on the wall. Magnets hold it away, and it is so thin that the whole room of it holds only a few grams of fuel. If it does touch the wall, it cools at once and fusion stops.
 

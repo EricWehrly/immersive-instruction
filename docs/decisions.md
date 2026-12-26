@@ -33,3 +33,6 @@ Newest last. "By default" means Claude chose it and you can overturn it.
 | 2026-12-25 | The voice runs on the graphics card | default | First words in 0.2 s against 3 s on the CPU, for 1 GB of its memory. To be measured again with a headset |
 | 2026-12-25 | Turning one design into another is a fourth mode, Change; nothing runs and nobody walks while parts are changing | default | Two machines stand in one place then, and neither is whole |
 | 2026-12-25 | The fission reactor cannot be walked in yet | default | The decks and the way in are made for a ring; a core about 3 m across under water needs its own |
+| 2026-12-25 | An answer rests on one entry, and is shown only if its numbers and names are in that entry | default | A gap is better than an invented answer |
+| 2026-12-25 | The entries are found by word search, without an embedding model | default | On questions it had not met it found a right entry for 50 of 54 |
+| 2026-12-25 | The language model runs as a separate program the game talks to (llama-server), not inside a Godot plugin | default | 28 MB against 367 MB, a plain MIT licence, and no GPL part. Ollama stands in until a small model is chosen |

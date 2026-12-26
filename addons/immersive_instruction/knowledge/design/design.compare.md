@@ -7,6 +7,7 @@ asks:
   - Which machine makes the most power?
   - How do ITER, SPARC and the spherical tokamak compare?
   - Which one makes electricity?
+  - Which of the four makes the most electricity today?
 sources:
   - https://en.wikipedia.org/wiki/ITER
   - https://doi.org/10.1017/S0022377820001257
@@ -20,4 +21,4 @@ Strongest magnets: SPARC, with 12.2 tesla in the plasma. ITER has 5.3 and the sp
 
 Most heat: the fission reactor, 3,400 megawatts. ITER is designed for 500 megawatts and SPARC for up to 140. The spherical one makes next to none.
 
-Only the fission reactor makes electricity, about 1,000 megawatts. The three tokamaks are experiments, and none of them will ever feed a socket.
+Most electricity: the fission reactor, about 1,000 megawatts. It is the only one of the four that makes any today. The three tokamaks are experiments, and none of them will ever feed a socket.

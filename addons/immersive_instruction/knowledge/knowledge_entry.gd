@@ -26,6 +26,16 @@ static func load_entry(part_id: StringName) -> KnowledgeEntry:
 	return parse(FileAccess.get_file_as_string(path))
 
 
+## Every entry there is, by id. A comparison of two designs is one entry, its sections in a row.
+static func load_all() -> Array[KnowledgeEntry]:
+	var all: Array[KnowledgeEntry] = []
+	for folder in DirAccess.get_directories_at(ROOT):
+		for file in DirAccess.get_files_at("%s/%s" % [ROOT, folder]):
+			if file.ends_with(".md"):
+				all.append(parse(FileAccess.get_file_as_string("%s/%s/%s" % [ROOT, folder, file])))
+	return all
+
+
 static func parse(source: String) -> KnowledgeEntry:
 	var entry := KnowledgeEntry.new()
 	var lines := source.replace("\r", "").split("\n")

@@ -36,4 +36,4 @@ Both lead the spent gas and the worst of the heat to armoured plates. Packing a 
 
 ## cryostat
 
-Both sets of magnets must be kept very cold, so both machines sit inside a vacuum flask. ITER's is about 29 metres across. SPARC's is much smaller because everything inside it is.
+Both sets of magnets must be kept very cold, so both machines sit inside a vacuum flask, the cryostat. ITER's cryostat is about 29 metres across. SPARC's is much smaller because everything inside it is.

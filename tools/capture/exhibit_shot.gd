@@ -2,6 +2,10 @@ extends RefCounted
 ## Pre-capture hook for screenshot.sh: EXHIBIT_SHOT picks the state of the main scene to photograph.
 
 const SETTLE_MSEC := 3000
+const QUESTIONS := {
+	"answer": "Why does it need to be hotter than the Sun?",
+	"gap": "How much did the cryostat cost?",
+}
 
 var _started := -1
 var _paused_at := -1
@@ -19,6 +23,8 @@ func setup(scene: Node) -> Variant:
 		# The last step goes on to true size once it has settled, so the wait starts again.
 		_started = Time.get_ticks_msec()
 	if Time.get_ticks_msec() - _started < SETTLE_MSEC or not hall.disassembly.is_settled():
+		return false
+	if not hall.panel.question_block.edit.editable:
 		return false
 	if shot == "iter_close":
 		return _close_up(hall)
@@ -38,6 +44,12 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	# <design>_figure is the opening view; <design>_walk_<place> stands there.
 	if state == "figure":
 		EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.BUILD))
+		return
+	# <design>_ask_<a key of QUESTIONS>: needs the model the exhibit uses to be running.
+	if state == "ask":
+		var edit := hall.panel.question_block.edit
+		edit.text = QUESTIONS[shot.get_slice("_", 2)]
+		edit.text_submitted.emit(edit.text)
 		return
 	# <design>_trace_<stop, from 1>
 	if state == "trace":

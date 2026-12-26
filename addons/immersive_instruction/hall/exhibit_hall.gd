@@ -111,6 +111,7 @@ func _ready() -> void:
 	add_child(change)
 	add_child(MachineSounds.new(plant))
 	add_child(WorldInteractionSfx.new())
+	add_child(QuestionDesk.new())
 	workings = MachineWorkings.new()
 	viewer.subject_anchor.add_child(workings)
 	if ProjectSettings.get_setting("edub_toolkit/dynamic_resolution/enabled", false):

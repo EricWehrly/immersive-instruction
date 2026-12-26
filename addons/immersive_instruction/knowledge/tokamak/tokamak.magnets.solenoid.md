@@ -4,6 +4,7 @@ title: Central solenoid
 need: A field that only runs round the ring lets particles leak out. What twists it, and starts the heating?
 asks:
   - What is the column in the middle?
+  - What is the tall coil in the middle of the ring for?
   - What does the central solenoid do?
   - How does the current get into the plasma?
   - Why does a tokamak run in pulses?
@@ -13,7 +14,7 @@ sources:
   - https://usiter.ornl.gov/wp-content/uploads/2026/04/CENTRAL_SOLENOID_fact_sheet_2025_December.pdf
 ---
 
-This is one half of a transformer, and the plasma is the other half. As the current in the column changes, it drives a current of millions of amps around the plasma ring, with nothing touching it.
+The central solenoid is the tall coil in the middle of the ring. It is one half of a transformer, and the plasma is the other half. As the current in the column changes, it drives a current of millions of amps around the plasma ring, with nothing touching it.
 
 That plasma current does two jobs. It heats the plasma, and it makes the second magnetic field, the one that turns the straight field into a spiral.
 

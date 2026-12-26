@@ -106,5 +106,15 @@ func test_a_drag_let_go_over_the_panel_stops_turning_the_view() -> void:
 	assert_eq(rig.yaw, let_go)
 
 
+func test_a_click_on_the_machine_ends_typing_a_question() -> void:
+	var edit := _hall.panel.question_block.edit
+	edit.grab_focus()
+	assert_true(FreeFlyCamera.is_typing(_hall.get_viewport()))
+	var open := _hall.get_viewport().get_visible_rect().size * Vector2(0.4, 0.5)
+	_mouse(open, true)
+	_mouse(open, false)
+	assert_false(FreeFlyCamera.is_typing(_hall.get_viewport()), "Space would go on being typed, not pause the machine")
+
+
 func test_a_missing_entry_is_null() -> void:
 	assert_null(KnowledgeEntry.load_entry(&"tokamak.nothing"))
