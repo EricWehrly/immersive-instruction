@@ -5,7 +5,7 @@ Design: [gdd.md](gdd.md). Choices: [decisions.md](decisions.md).
 | Id | What | Status |
 |---|---|---|
 | [`take-apart`](plans/take-apart.md) | Exhibits you can pull apart: tokamak, LHC dipole, variants, frame rate, headset | in progress |
-| [`ask-the-machine`](plans/ask-the-machine.md) | Ask a question, get an answer from the knowledge base, typed and then spoken | planned |
+| [`ask-the-machine`](plans/ask-the-machine.md) | Ask a question, get an answer from the knowledge base, typed and then spoken | in progress |
 
 ## Next, in order
 
@@ -14,10 +14,10 @@ Design: [gdd.md](gdd.md). Choices: [decisions.md](decisions.md).
    at life size, watch it run
 3. [`follow-the-power`](plans/follow-the-power.md) (take-apart): done. From a wall socket back to the plasma, the
    power plant around the machine, other energy sources on the same monitor, one design turned into another
-4. `knowledge-base` (ask-the-machine): needs nothing from outside
+4. [`knowledge-base` and `ask-typed`](plans/ask-the-machine.md) (ask-the-machine): side by side, in progress. The
+   questions a model gets wrong show which entries are missing, and new entries show what a model can do
 5. `lhc-dipole` (take-apart)
-6. `ask-typed` (ask-the-machine): needs a yes to downloading a small language model
-7. `headset` (take-apart), then `ask-spoken` and `answer-spoken` (Kokoro)
+6. `headset` (take-apart), then `ask-spoken` and `answer-spoken` (Kokoro)
 
 ## First playable: `tokamak-scene`
 
