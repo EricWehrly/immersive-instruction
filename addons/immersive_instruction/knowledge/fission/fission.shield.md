@@ -11,6 +11,6 @@ sources:
   - https://en.wikipedia.org/wiki/Pressurized_water_reactor
 ---
 
-A wall of concrete several metres round the vessel. It soaks up the radiation that gets through the steel, so that people can work in the building.
+The shield is a wall of concrete several metres round the vessel. It soaks up the radiation that gets through the steel, so that people can work in the building.
 
 Its thickness here is an estimate. Real buildings have more walls and floors than this one shows.

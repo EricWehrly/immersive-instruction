@@ -11,7 +11,7 @@ sources:
   - https://en.wikipedia.org/wiki/ITER
 ---
 
-The exhaust. Fusion leaves helium behind, and bits of the wall get in too; both would smother the reaction. The magnets lead the outermost layer of plasma down to this trench, where it hits armoured plates and is pumped away.
+The divertor is the machine's exhaust. Fusion leaves helium behind, and bits of the wall get in too; both would smother the reaction. The magnets lead the outermost layer of plasma down to this trench, where it hits armoured plates and is pumped away.
 
 That puts a great deal of heat on a small area, so the plates are tungsten, the metal with the highest melting point, cooled by water.
 

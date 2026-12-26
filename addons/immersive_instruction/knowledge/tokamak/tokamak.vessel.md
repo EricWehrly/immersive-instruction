@@ -12,7 +12,7 @@ sources:
   - https://ywc-apps.iter.org/mach/fuelcycle
 ---
 
-A sealed steel ring with almost nothing in it. Ordinary air would cool the plasma and spoil it at once, so the vessel is pumped out before a small amount of fuel is let in. At any moment ITER's vessel will hold less than one gram of fuel.
+The vessel is a sealed steel ring with almost nothing in it. Ordinary air would cool the plasma and spoil it at once, so the vessel is pumped out before a small amount of fuel is let in. At any moment ITER's vessel will hold less than one gram of fuel.
 
 It has two walls with water flowing between them, which carries heat away and helps stop neutrons. It is also the first barrier that keeps the radioactive tritium in.
 

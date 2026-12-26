@@ -12,7 +12,7 @@ sources:
   - https://fusionforenergy.europa.eu/the-device/
 ---
 
-These blocks take the punishment. Most of the fusion energy leaves as fast neutrons, which have no charge, so the magnets cannot hold them. The blanket stops them, and their energy turns into heat in the blocks. In a power station that heat would make steam.
+The blanket is the wall of blocks round the plasma, and it takes the punishment. Most of the fusion energy leaves as fast neutrons, which have no charge, so the magnets cannot hold them. The blanket stops them, and their energy turns into heat in the blocks. In a power station that heat would make steam.
 
 ITER has 440 modules. This model draws 432, because it uses a simpler pattern. The side facing the plasma was planned in beryllium, and in 2023 that was changed to tungsten.
 

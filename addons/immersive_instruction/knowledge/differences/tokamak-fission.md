@@ -14,7 +14,7 @@ sources:
 
 ## plasma
 
-The heat source itself. A tokamak joins light atoms, in a ring of gas far hotter than the middle of the Sun. A fission reactor splits heavy ones, in solid rods of uranium standing in water.
+Fusion joins light atoms: a tokamak does it in a ring of gas far hotter than the middle of the Sun. Fission splits heavy ones: a reactor does it in solid rods of uranium standing in water.
 
 ## magnets.toroidal
 
@@ -46,7 +46,7 @@ A tokamak has to drain its ash, mostly helium, or it smothers the reaction. Fiss
 
 ## shield
 
-A thick concrete wall round the reactor vessel, to stop the radiation that gets through steel. Fusion machines need shielding too, but this tokamak model does not show their concrete walls.
+A fission reactor has a thick concrete wall round its vessel, to stop the radiation that gets through steel. Fusion machines need shielding too, but this tokamak model does not show their concrete walls.
 
 ## cryostat
 
@@ -54,4 +54,4 @@ An outer shell round each. The tokamak's flask keeps the cold in, for its superc
 
 ## containment
 
-A sealed outer building, to hold in radioactive steam and gas if a fission reactor's pipes break. The spherical tokamak has no outer shell of any kind: copper coils need no cold flask.
+A fission reactor stands in a sealed outer building, to hold in radioactive steam and gas if a fission reactor's pipes break. The spherical tokamak has no outer shell of any kind: copper coils need no cold flask.

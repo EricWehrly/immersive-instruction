@@ -11,7 +11,7 @@ sources:
   - https://www.nrc.gov/docs/ML1117/ML11171A331.pdf
 ---
 
-A sealed steel building round the whole reactor. It is there to hold in radioactive steam and gas if something goes badly wrong.
+The containment is a sealed steel building round the whole reactor. It is there to hold in radioactive steam and gas if something goes badly wrong.
 
 It is large so that escaping steam has room to spread out and cool, which keeps the pressure inside it down. The real design is about 40 metres across.
 

@@ -3,6 +3,7 @@ id: fusion.breakeven
 title: Getting out more than you put in
 asks:
   - Has fusion ever made more energy than it used?
+  - Has anyone got more energy out of fusion than they put in?
   - What is break-even?
   - What is Q?
   - What did the National Ignition Facility do?
@@ -15,6 +16,6 @@ sources:
 
 No tokamak has done it yet. The best was JET in 1997: 16 megawatts of fusion for 24 megawatts of heating, or two thirds of what went in. This share is called Q: JET reached 0.67, and 1 is break-even.
 
-One machine of another kind has passed 1. The National Ignition Facility in America fires lasers at a tiny ball of fuel. In December 2022 it got 3.15 megajoules out of 2.05 megajoules of laser light, a Q of about 1.5. But running those lasers took about 400 megajoules, so the building as a whole still used far more than it made.
+One machine of another kind has passed 1. The National Ignition Facility in America fires lasers at a tiny ball of fuel. In December 2022 it got 3.15 megajoules out of 2.05 megajoules of laser light, a Q of about 1.5. But running those lasers took about 400 megajoules, so the building as a whole still used far more than it made. Its best shot by 2025 gave 8.6 megajoules from 2.08, a Q of about 4.
 
 ITER aims for a Q of 10: 500 megawatts of fusion from 50 megawatts of heating. SPARC aims for more than 2, and perhaps 11. A power station would need even more, since only about a third of the heat becomes electricity.

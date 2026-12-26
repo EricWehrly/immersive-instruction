@@ -12,7 +12,7 @@ sources:
   - https://ywc-apps.iter.org/mach
 ---
 
-A giant vacuum flask. The magnets inside only work a few degrees above absolute zero, so air must not touch them and carry heat in. The cryostat is pumped empty for the same reason a thermos is.
+The cryostat is a giant vacuum flask. The magnets inside only work a few degrees above absolute zero, so air must not touch them and carry heat in. The cryostat is pumped empty for the same reason a thermos is.
 
 So one machine holds some of the hottest and some of the coldest places we know of, a few metres apart.
 

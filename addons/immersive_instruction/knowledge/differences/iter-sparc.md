@@ -12,7 +12,7 @@ ITER's ring of plasma is 6.2 metres from the middle of the machine, SPARC's 1.85
 
 ## magnets.toroidal
 
-This is the change that allows the others. ITER's coils are wound from niobium-tin, SPARC's from a newer superconductor that stands a stronger field: 12.2 tesla in the middle of the plasma against ITER's 5.3. A stronger field holds the plasma tighter, so the machine can be far smaller.
+SPARC's stronger coils are the change that allows the others. ITER's coils are wound from niobium-tin, SPARC's from a newer superconductor that stands a stronger field: 12.2 tesla in the middle of the plasma against ITER's 5.3. A stronger field holds the plasma tighter, so the machine can be far smaller.
 
 ## magnets.solenoid
 

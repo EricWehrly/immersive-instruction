@@ -13,7 +13,7 @@ sources:
   - https://en.wikipedia.org/wiki/Decay_heat
 ---
 
-Pellets of uranium, stacked inside thin metal tubes about four metres long. The tubes are tied into square bundles, and 157 bundles make the core.
+The fuel is pellets of uranium, stacked inside thin metal tubes about four metres long. The tubes are tied into square bundles, and 157 bundles make the core.
 
 Most of the heat comes from atoms splitting. Enough uranium close together keeps that going by itself, which is why this part needs no power to run, and why something has to hold it back.
 
