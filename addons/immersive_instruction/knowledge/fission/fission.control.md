@@ -12,7 +12,7 @@ sources:
   - https://en.wikipedia.org/wiki/Pressurized_water_reactor
 ---
 
-Rods made of metals that soak up neutrons. A neutron caught by a rod cannot split another atom, so pushing the rods into the fuel slows the reaction or stops it.
+These rods stop the reaction, or slow it. They are made of metals that soak up neutrons. A neutron caught by a rod cannot split another atom, so pushing the rods into the fuel means fewer atoms split.
 
 They come down from above, in clusters that slide between the fuel rods. This reactor has 69 clusters.
 

@@ -23,4 +23,4 @@ It is due to begin research in 2034, reach full magnet strength in 2036 and burn
 
 The official cost is between 18 and 22 billion euros. The American energy department has put it at 65 billion dollars, which ITER disputes.
 
-It should make 500 megawatts of heat from fusion, and no electricity. The site will draw about 110 megawatts, and up to 620 for about 30 seconds at a time.
+It should make 500 megawatts of heat from fusion, and no electricity. The site will use about 110 megawatts of electricity, and up to 620 for about 30 seconds at a time.

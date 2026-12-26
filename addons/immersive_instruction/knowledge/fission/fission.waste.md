@@ -5,6 +5,7 @@ asks:
   - What happens to nuclear waste?
   - Where does the used fuel go?
   - How long does nuclear waste stay dangerous?
+  - What do you do with spent fuel?
   - Can used fuel be recycled?
 sources:
   - https://en.wikipedia.org/wiki/High-level_waste

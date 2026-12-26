@@ -13,7 +13,7 @@ sources:
   - https://euro-fusion.org/eurofusion-news/dte3record/
 ---
 
-A tokamak holds a ring of gas so hot that its atoms fuse. No wall could touch that gas, so magnets hold it in the middle of the room instead.
+A tokamak holds a ring of gas so hot that its atoms fuse. The name is short for Russian words for a ring-shaped chamber with magnets. No wall could touch that gas, so magnets hold it in the middle of the room instead.
 
 At that heat, electrons come loose from their atoms, and what is left is a plasma: charged particles, which a magnetic field can steer. Two fields are laid over each other. One runs the long way around the ring, the other the short way, and together they make a spiral that keeps particles inside.
 
