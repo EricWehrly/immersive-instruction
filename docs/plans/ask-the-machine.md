@@ -90,10 +90,10 @@ So `qwen2.5:7b` does **not** pass yet on new questions: 67%, against a mark of 9
 trusted; it says "I don't know" too often. A typical answer takes 1.0 s and the slowest took 1.8 s, with the
 graphics card to itself. Beside another job that filled the card's memory, one short reply took over a minute.
 
-Of the third set's 9 misses, 3 were the word search, 1 the check for known words, 2 the model refusing with the right
-entry in hand, 1 left out
-half the answer, and 2 were true answers that the expected words did not allow for. Each was then patched in the
-entry, the search or the label.
+Of the third set's 9 misses, 3 were the word search, 1 the check for known words, 2 the model refusing with the
+right entry in hand, 1 left out half the answer, and 2 were true answers that the expected words did not allow
+for. Each was then patched in the entry, the search or the label. The model has not been rerun since, so there is
+no score for the entries as they now stand.
 
 **Read the answers, not only the score.** It checks the entry and a few words, so it cannot see a wrong reason or a
 right number on the wrong thing. By eye, two that slipped past the rule check: "ITER's vacuum vessel is about 29
@@ -119,12 +119,17 @@ in it. Most refusals were cured by rewording an entry, not by a rule.
 
 ## Which small model
 
-Under 100 MB there is nothing that can do this. Next to try, all Apache 2.0, sizes from Hugging Face on
-2026-12-25:
+**On hold.** You doubt that typed questions need a model of this size. So the first thing to measure is no writing
+model at all: the search picks an entry, and the entry is shown as it was written. That removes the invented
+answers; what is left is telling a gap from a question it can answer. It is being measured on the same three test
+sets, with parts under 100 MB each.
+
+If that falls short, these are next, all Apache 2.0, sizes from Hugging Face on 2026-12-25. The one writing model
+tried under 100 MB failed (SmolLM2-135M, above).
 
 | Candidate | Q4_K_M | Why |
 |---|---|---|
-| **Qwen3.5-2B** | 1.28 GB | First to try: small enough for the processor, leaving the graphics card to the picture |
+| Qwen3.5-2B | 1.28 GB | First to try: small enough for the processor, leaving the graphics card to the picture |
 | Qwen3.5-0.8B | 0.53 GB | Only if 2B passes with room to spare |
 | Gemma 4 E2B | 3.11 GB | Only if 2B fails; another maker, more than twice the size |
 | `qwen2.5:7b` | 4.7 GB | Already in your Ollama. Passes only on questions it was tuned on, and takes 6.6 GB of the graphics card's 10 |
@@ -168,15 +173,17 @@ plugin that takes ready-made pronunciations or through a small runtime of its ow
 | | What | Needs |
 |---|---|---|
 | `knowledge-base` | Done: 53 entries with sources, search, the test questions | nothing |
-| `ask-typed` | The question box, the gap rules and the gap log work, with `qwen2.5:7b`. Left: a small model, and `llama-server` started by the game | your OK to download Qwen3.5-2B |
+| `ask-typed` | The question box, the gap rules and the gap log work, with `qwen2.5:7b`. Left: what answers without your Ollama | the measurement without a writing model |
 | `ask-spoken` | Whisper in | `ask-typed` |
 | `answer-spoken` | Kokoro reads the answer out | `ask-typed`; your pick among its voices |
 | `show-me` | The answer pulls out and lights the part it is about | `ask-typed`, `take-apart` |
 
 ## Open questions
 
-1. **Download Qwen3.5-2B (1.28 GB) and llama.cpp for Windows (28 MB)?** Default: yes. It decides whether the
-   guide can run on the processor and ship. Until then it needs your Ollama.
+1. **Is the entry as written a good enough answer, or should the guide word its own?** Default: as written, if
+   the search can tell the gaps apart. It costs almost nothing to run and cannot invent, but gives the whole
+   entry, not a reply to the exact question. Wording its own needs a model of about 1.3 GB (Qwen3.5-2B, with
+   28 MB of llama.cpp), and nothing that size is downloaded without your yes.
 2. **Which of Kokoro's voices?** Five are recorded reading our own lines. Default: Heart, which its maker
    grades best.
 3. **When it does not know, may it answer from the model's own memory, marked as unchecked?** Default: no,
