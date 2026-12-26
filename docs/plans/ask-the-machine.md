@@ -13,12 +13,12 @@ then spoken.
 ## First requirement: typed question, written answer
 
 ```
-question -> word search -> model: which numbered   -> model: answer from   -> rule check -> answer + its entry
-            (5 entries)    sentence says it, or 0      that entry alone,        |
-               |                       |               and does it tell?        |
-               +--- nothing known -----+--- 0 ---------------+--- no -----------+--> "I don't know that one"
-                                                                                     + a line in the gap log
+question -> sentence matcher: how well does -> 0.82 and over:  the entry, as written
+            the best entry fit?                0.65 to 0.82:   "The closest I have", and two more to pick from
+                                               under 0.65:     "I don't know that one" + a line in the gap log
 ```
+
+No writing model. You chose this on 2026-12-26: it cannot invent, and it leaves the graphics card to the picture.
 
 **Knowledge base.** One markdown file per entry in `addons/immersive_instruction/knowledge/<exhibit>/`:
 frontmatter with `id` (the part id where there is one), `title`, `asks` (questions it answers, in plain
@@ -26,41 +26,89 @@ words), `sources` (links); then one to three short paragraphs. The panel you see
 the same entry, so there is one text to keep right. 53 entries: the parts, the four designs and their
 differences, fusion, fission, the power plant and the energy comparisons.
 
-**Finding entries.** Word search over title, `asks` and body, in GDScript, with no model at all
-(`ask/knowledge_search.gd`). On questions it had not met, a right entry was among the first five for 26 of 27
-and 24 of 27. After adding the missing `asks` it is for all 96 answerable questions, and the tests hold it to
-that. That is enough while a writing model picks among the five. With no writing model the order matters, and a
-sentence matcher orders them better (see "Which small model").
+**Finding entries** (`ask/entry_matcher.gd`). all-MiniLM-L6-v2, 46 MB, on the processor, turns a text into a list
+of numbers; two texts that mean much the same get much the same numbers (a likeness near 1). For each entry:
 
-**The gap decision is made mostly outside the model.** Small models would rather invent than decline, so:
-1. too few of the question's words are in any entry: a gap, and the model is never called;
-2. the model gets the five entries as numbered sentences, and names what is wanted and the sentence that says
-   it, or 0 for none;
-3. asked again with only that sentence's entry, it writes the answer, then says whether the answer tells what
-   was asked;
-4. a number or a name that is not in that entry is a gap (`ask/answer_check.gd`).
+- A: the best likeness of the question to its title and `asks`;
+- B: the best likeness to its sentences, each sent as "title: sentence";
+- its rank is (A + B) / 2, plus 0.02 times its word search score (BM25, `ask/knowledge_search.gd`).
 
-A JSON schema holds the model to that form both times. A model that is not running is not a gap: the box says
-so and nothing is logged.
+How sure it is, is the rank of the entry that comes first. The two cut-offs are `SURE` and `CLOSE` in
+`ask/question_desk.gd`; adding many `asks` moves the ranks, so measure them again then.
 
-**"What does this do?"** The design and part on show are passed on only when the question points at them (it,
-this, here). Named every time, they pulled other questions towards them.
+The entries' numbers are made at the first question and kept in `user://sentence_vectors.bin`, so after that only
+new or reworded sentences go to the model. The first question ever takes about 4.5 s, the first after a start
+under half a second, and the rest about 70 ms.
 
-**Gap log.** `user://knowledge_gaps.jsonl`: the question, the time, the design and selected part, the nearest
-entries and why it was refused. **Patching from outside** is a session like this one reading the log, writing
-the missing entries with sources, and adding each question to the tests.
+**"What does this do?"** A question with it, this or that is also asked with the title on show in its place, and the
+surer of the two counts. On show means what the panel shows: the part chosen, the last answer, or the design.
+
+**The box.** The answer takes the place of the part's text in the panel, so there is one thing to read. Choosing a
+part brings its text back. A matcher that is not running is not a gap: the box says so and nothing is logged.
+
+**Gap log.** `user://knowledge_gaps.jsonl`: the question, the time, how sure it was, the nearest entries, and the
+design and entry on show. **Patching from outside** is a session like this one reading the log, writing the missing
+entries with sources, and adding each question to the tests. "The closest I have" is not logged; logging those too
+would show which entries need rewording, at the price of a longer log.
 
 **Test sets.** `tests/ask/questions.json`: 60 questions, 40 answerable and 20 not (half close misses such as
-"how much did ITER's cryostat cost?"). Pass: no invented answers on the 20, at least 36 of the 40. The smallest
-model that passes wins.
+"how much did ITER's cryostat cost?"). `questions_pointing.json`: 16 that say it or this, 14 answerable.
 
 Two more sets were written without seeing the entries. Each was scored once before anything was changed for it,
 then used to patch the entries, so only its first score is a fair one:
 `questions_fresh.json` (41: 29 answerable, 12 not, after moving one that an entry did answer) and
-`questions_third.json` (45: 27 answerable, 18 not). The next model needs a fourth.
-Run: `godot.sh --headless res://tools/ask/ask_eval.tscn -- model=... url=... questions=... jobs=1`.
+`questions_third.json` (45: 27 answerable, 18 not). A clean score now needs a fourth.
+Run: `godot.sh --headless res://tools/ask/ask_eval.tscn -- questions=res://tests/ask/questions.json out=logs/ask.json`,
+with Ollama running. The unit tests use a stand-in for the matcher and need nothing.
 
-## Results
+## Results: the sentence matcher
+
+First, each set on the entries as they stood before that set was used to patch them:
+
+| Set | Right entry first | In the first three |
+|---|---|---|
+| `questions.json` | 38 of 40 | 40 of 40 |
+| `questions_fresh.json` | 24 of 29 | 28 of 29 |
+| `questions_third.json` | 22 of 27 | 26 of 27 |
+
+On the third set. The cut-offs were picked after seeing all three sets, so this flatters them a little:
+
+| Best rank | What the box shows | 27 answerable | 18 gaps |
+|---|---|---|---|
+| 0.82 and over | the entry | 11, all right | 0 |
+| 0.65 to 0.82 | the closest, and two more | 8 right first, 4 right among the three, 1 wrong | 3 |
+| under 0.65 | "I don't know that one" | 3 wrongly | 15 |
+
+Being sure by the single best likeness of any line instead (cut-offs 0.79 and 0.605) showed 6 as sure and wrongly
+declined 5, with the same 3 gaps.
+
+Beside `qwen2.5:7b` on the same set: the right entry is on show for 23 of 27, against 18 right answers; 3 of 18 gaps
+get a "closest" entry, against none. The two are not quite the same measure, since an entry on show still has to be
+read to find the answer.
+
+In the exhibit today, on today's entries. These questions have all been used for patching, so read it as a check that
+nothing broke, not as a score:
+
+| Set | Sure and right | Sure, wrong | Closest, right first | Closest, right among three | Closest, wrong | Wrongly "I don't know" | Gaps: sure, closest, "I don't know" |
+|---|---|---|---|---|---|---|---|
+| `questions.json` | 33 | 1 | 5 | 0 | 0 | 1 | 2, 7, 11 |
+| `questions_fresh.json` | 20 | 2 | 5 | 1 | 0 | 1 | 0, 5, 7 |
+| `questions_third.json` | 12 | 0 | 10 | 2 | 0 | 3 | 1, 2, 15 |
+| `questions_pointing.json` | 11 | 0 | 3 | 0 | 0 | 0 | 0, 0, 2 |
+
+Known misses, all shown as if sure: "What stops the nuclear reaction in the fission reactor?" gives fission in
+general, not the control rods; "What stops the plasma from melting the walls?" gives disruptions; "What company made
+the steam turbine in this room?" gives the turbine; "What year was the Hoover Dam built?" gives the energy sources.
+
+Without the title in place of "it", 3 of the 14 pointing questions find their entry first; with it, 14.
+
+Two extra checks for the gaps, a duplicate-question model and a reading model (82 MB each), gained too little and
+were deleted.
+
+## Before it: a writing model
+
+Kept for what it taught. The code is at `fe77435` (`answer_model.gd`, `answer_check.gd`): word search picked five
+entries, the model answered from one of them, and a rule threw out any number or name not in that entry.
 
 An answer is right when it cites an entry that holds the answer and has the words expected, so a true answer
 that leaves out the number counts as wrong.
@@ -118,39 +166,12 @@ How much of the entry the second call is given (68 answerable and 32 gaps, stric
 What the failures taught: an entry has to state a fact in one sentence that stands by itself, with its number
 in it. Most refusals were cured by rewording an entry, not by a rule.
 
-## Which small model
+## If the guide should word its own answers
 
-**On hold.** You doubt that typed questions need a model of this size. So another session measured doing it with no
-writing model: a small sentence matcher picks an entry, and the entry is shown as it was written.
-
-The matcher is all-MiniLM-L6-v2 (46 MB, Apache 2.0), on the processor, about 12 ms a question. An entry's rank is the
-average of its best match among its `asks` and title and its best match among its sentences, plus 0.02 times its word
-search score (BM25). How sure it is comes from the best single match. Each set was run on the entries as they stood
-before its patches:
-
-| Set | Right entry first | In the first three |
-|---|---|---|
-| `questions.json` | 36 of 40 | 40 of 40 |
-| `questions_fresh.json` | 25 of 29 | 28 of 29 |
-| `questions_third.json` | 23 of 27 | 26 of 27 |
-
-With cut-offs set on the first two sets, on the third:
-
-| Best match | What the box shows | 27 answerable | 18 gaps |
-|---|---|---|---|
-| 0.79 and over | the entry | 6, all right | 0 |
-| 0.61 to 0.79 | "the closest I have", plus two more | 13 right first, 2 right among the three, 1 wrong | 3 |
-| under 0.61 | "I don't know that one", and the gap log | 5 wrongly | 15 |
-
-Beside `qwen2.5:7b` on the same set: the right entry is on show for 21 of 27, against 18 right answers; 3 of 18 gaps
-get a "closest" entry, against none. The two are not quite the same measure, since an entry on show still has to be
-read to find the answer. A few variants were looked at on the third set, so a clean score needs a fourth.
-
-Two extra checks for the gaps, a duplicate-question model and a reading model (82 MB each), gained too little and
-were deleted.
-
-If you would rather the guide worded its own answers, these are next, all Apache 2.0, sizes from Hugging Face on 2026-12-25. The one writing model
-tried under 100 MB failed (SmolLM2-135M, above).
+A writing model could sit on top of the matcher later; you want it in the matcher's size range, about 45 MB, and the
+work goes into the entries first. None that small is known to do it: the one tried under 100 MB failed (SmolLM2-135M,
+above). The larger ones looked up, all Apache 2.0, sizes from Hugging Face on 2026-12-25; none is downloaded without
+your yes:
 
 | Candidate | Q4_K_M | Why |
 |---|---|---|
@@ -164,15 +185,15 @@ Ruled out unseen: Gemma 3 270M and 1B (not an open licence), LFM2.5 (its own lic
 
 ## What runs it
 
-**Now:** any server that speaks the OpenAI form at `http://127.0.0.1:11434`, so the Ollama already on this
-machine. Without it the box says the guide can't answer.
+**Now:** the Ollama already on this machine, with `all-minilm`, at `http://127.0.0.1:11434`. Without it the box says
+the guide can't answer.
 
-**To ship:** `llama-server` from llama.cpp (MIT), a separate program the game starts and stops. The Windows
-build for the processor is 28 MB, for the graphics card 31 MB, and there is an Android one. It speaks the same
-form, so only the address changes. Built once a model is chosen.
+**To ship:** not settled. `llama-server` from llama.cpp (MIT) is a separate program the game starts and stops, speaks
+the same form, and should run this model (not tried): 28 MB for the Windows build on the processor, and there is an
+Android one.
 
-[NobodyWho](https://github.com/nobodywho-ooo/nobodywho) was the first idea: a Godot plugin that covers language,
-Whisper and speech. Not chosen for this half:
+[NobodyWho](https://github.com/nobodywho-ooo/nobodywho) was the first idea for a writing model: a Godot plugin that
+covers language, Whisper and speech. Not chosen for this half:
 
 - the download is 367 MB, and nothing says it works with Godot 4.8;
 - it runs inside the game, so a crash in the model takes the exhibit with it;
@@ -198,19 +219,16 @@ plugin that takes ready-made pronunciations or through a small runtime of its ow
 | | What | Needs |
 |---|---|---|
 | `knowledge-base` | Done: 53 entries with sources, search, the test questions | nothing |
-| `ask-typed` | The question box, the gap rules and the gap log work, with `qwen2.5:7b`. Left: what answers without your Ollama | question 1 below |
+| `ask-typed` | The question box, the three answers and the gap log work, with the sentence matcher in your Ollama. Left: what runs the matcher without it | question 1 below |
 | `ask-spoken` | Whisper in | `ask-typed` |
 | `answer-spoken` | Kokoro reads the answer out | `ask-typed`; your pick among its voices |
 | `show-me` | The answer pulls out and lights the part it is about | `ask-typed`, `take-apart` |
 
 ## Open questions
 
-1. **Is the entry as written a good enough answer, or should the guide word its own?** Default: as written, with
-   the 46 MB matcher. It cannot invent and leaves the graphics card alone, but it gives the whole entry, not a
-   reply to the exact question, and often says "the closest I have". Wording its own needs a model of about
-   1.3 GB (Qwen3.5-2B, with 28 MB of llama.cpp), not yet tried, and nothing that size is downloaded without your
-   yes. The question box is not switched over until you choose.
+1. **What runs the matcher where there is no Ollama?** Default: `llama-server`, 28 MB, started and stopped by the
+   game. It costs one download and a second program running; nothing changes on this machine until then.
 2. **Which of Kokoro's voices?** Five are recorded reading our own lines. Default: Heart, which its maker
    grades best.
-3. **When it does not know, may it answer from the model's own memory, marked as unchecked?** Default: no,
+3. **When it does not know, may a later writing model answer from its own memory, marked as unchecked?** Default: no,
    as you asked: admit it and log it.

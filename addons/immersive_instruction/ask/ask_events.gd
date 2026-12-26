@@ -11,19 +11,27 @@ class QuestionAsked extends RefCounted:
 		question = value
 
 
-## Happened: the question has an answer, and the entry it rests on.
+## Happened: the entry that answers the question, or when it is not `sure`, the closest few, best first.
 class AnswerFound extends RefCounted:
 	var question: String
-	var answer: String
-	var cites: KnowledgeEntry
+	var entries: Array[KnowledgeEntry]
+	var sure: bool
 
-	func _init(asked: String, value: String, entry: KnowledgeEntry) -> void:
+	func _init(asked: String, found: Array[KnowledgeEntry], is_sure: bool) -> void:
 		question = asked
-		answer = value
-		cites = entry
+		entries = found
+		sure = is_sure
 
 
-## Happened: the model could not be reached or gave no usable reply, which says nothing about the entries.
+## Happened: the visitor picked one of the closest entries to read.
+class EntryPicked extends RefCounted:
+	var entry: KnowledgeEntry
+
+	func _init(value: KnowledgeEntry) -> void:
+		entry = value
+
+
+## Happened: the sentence model could not be reached, which says nothing about the entries.
 class AnswerFailed extends RefCounted:
 	var question: String
 

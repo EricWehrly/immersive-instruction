@@ -36,3 +36,6 @@ Newest last. "By default" means Claude chose it and you can overturn it.
 | 2026-12-25 | An answer rests on one entry, and is shown only if its numbers and names are in that entry | default | A gap is better than an invented answer |
 | 2026-12-25 | The entries are found by word search, without an embedding model | default | On questions it had not met it found a right entry for 50 of 54 |
 | 2026-12-25 | The language model runs as a separate program the game talks to (llama-server), not inside a Godot plugin | default | 28 MB against 367 MB, a plain MIT licence, and no GPL part. Ollama stands in until a small model is chosen |
+| 2026-12-26 | A small sentence matcher finds the entry, and the entry is shown as written; no writing model. Replaces the choices above to rest an answer on one entry and to find it by word search | you | It cannot invent, takes 46 MB and leaves the graphics card alone |
+| 2026-12-26 | Between sure and not knowing, the box shows the closest entry and two more to pick from | default | 12 of the 13 unseen questions it was unsure of had the right one among the three |
+| 2026-12-26 | An answer takes the place of the part's text in the panel | default | Both at once run off the bottom of the screen |

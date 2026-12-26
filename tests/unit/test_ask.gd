@@ -1,24 +1,37 @@
 extends GutTest
+## How well the real sentence model matches is scored by tools/ask/ask_eval.gd, which needs Ollama running.
 
 const LOG := "user://test_knowledge_gaps.jsonl"
-const QUESTIONS := ["res://tests/ask/questions.json", "res://tests/ask/questions_fresh.json", "res://tests/ask/questions_third.json"]
-## How many entries the model is shown, so how far down a right one may stand.
-const SHOWN := QuestionDesk.ENTRIES_GIVEN
+const MEMORY := "user://test_sentence_vectors.bin"
+const QUESTIONS := ["res://tests/ask/questions.json", "res://tests/ask/questions_fresh.json",
+		"res://tests/ask/questions_third.json", "res://tests/ask/questions_pointing.json"]
 
 
-## Says what it was told to instead of asking a model, and remembers what it was given.
-class FakeModel extends AnswerModel:
-	var says := {}
-	var looking := ""
-	var calls := 0
+## Two texts are as alike as the words they share. `alike` scales that for a question, down from 1.
+class WordVectors extends SentenceVectors:
+	const PLACES := 64
+	var alike := 1.0
+	var sent: Array[PackedStringArray] = []
 
-	func reply(_question: String, looking_at: String, given: Array[KnowledgeEntry]) -> Dictionary:
-		calls += 1
-		looking = looking_at
-		var out := says.duplicate()
-		if not out.has("error"):
-			out["cites"] = given[0] if out["answer"] != "" else null
-		return out
+	func of(texts: PackedStringArray) -> Array[PackedVector4Array]:
+		var vectors: Array[PackedVector4Array] = []
+		if failure != "":
+			return vectors
+		sent.append(texts)
+		var scale := alike if texts.size() == 1 else 1.0
+		for text in texts:
+			var counts := PackedFloat32Array()
+			counts.resize(PLACES)
+			for word in text.to_lower().split(" ", false):
+				counts[1 + hash(word) % (PLACES - 1)] += 1.0
+			var square := 0.0
+			for count in counts:
+				square += count * count
+			for i in PLACES:
+				counts[i] *= scale / sqrt(square)
+			counts[0] = sqrt(1.0 - scale * scale)
+			vectors.append(counts.to_byte_array().to_vector4_array())
+		return vectors
 
 
 var _heard: Array = []
@@ -29,8 +42,9 @@ func before_each() -> void:
 	EventBus.subscribe(AskEvents.AnswerFound, _hear)
 	EventBus.subscribe(AskEvents.AnswerFailed, _hear)
 	EventBus.subscribe(AskEvents.GapFound, _hear)
-	if FileAccess.file_exists(LOG):
-		DirAccess.remove_absolute(LOG)
+	for path: String in [LOG, MEMORY]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
 
 
 func after_each() -> void:
@@ -43,29 +57,42 @@ func _hear(event: Variant) -> void:
 	_heard.append(event)
 
 
-func _desk(says: Dictionary) -> QuestionDesk:
+func _word_vectors() -> WordVectors:
+	var vectors := WordVectors.new()
+	vectors.memory_path = MEMORY
+	return vectors
+
+
+func _desk() -> QuestionDesk:
 	var desk := QuestionDesk.new()
-	desk.model.free()
-	desk.model = FakeModel.new()
-	desk.model.says = says
+	desk.vectors.free()
+	desk.vectors = _word_vectors()
 	desk.log_path = LOG
 	add_child_autofree(desk)
 	return desk
 
 
-func _entry(title: String, text: String) -> KnowledgeEntry:
+## Asks a new desk for the central solenoid, which it finds with just that sureness.
+func _ask_with(sureness: float, question := "Central solenoid") -> void:
+	var desk := _desk()
+	EventBus.emit(MachineEvents.ExhibitShown.new(MachineDesign.of(&"sparc")))
+	EventBus.emit(MachineEvents.PartChosen.new(&"tokamak.divertor"))
+	# Sureness goes up in a straight line with how alike the texts are, from what the shared words give alone.
+	var most: float = (await desk.answer(question, &"sparc", &""))["sureness"]
+	desk.vectors.alike = 0.0
+	var least: float = (await desk.answer(question, &"sparc", &""))["sureness"]
+	desk.vectors.alike = (sureness - least) / (most - least)
+	assert_between(desk.vectors.alike, 0.0, 1.0)
+	EventBus.emit(AskEvents.QuestionAsked.new(question))
+
+
+func _entry(title: String, text: String, asks: PackedStringArray = []) -> KnowledgeEntry:
 	var entry := KnowledgeEntry.new()
 	entry.id = StringName(title.to_lower())
 	entry.title = title
 	entry.text = text
+	entry.asks = asks
 	return entry
-
-
-func _logged() -> Array:
-	var rows := []
-	for line in FileAccess.get_file_as_string(LOG).split("\n", false):
-		rows.append(JSON.parse_string(line))
-	return rows
 
 
 func test_every_entry_names_itself_its_questions_and_its_sources() -> void:
@@ -85,25 +112,12 @@ func test_every_entry_names_itself_its_questions_and_its_sources() -> void:
 				assert_true(ids.has(StringName(id)), "%s: no entry %s" % [test["ask"], id])
 
 
-func test_the_search_shows_the_model_a_right_entry() -> void:
-	var desk := _desk({})
-	for path in QUESTIONS:
-		for test: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(path)):
-			if test.has("gap"):
-				continue
-			var design: String = test.get("design", "iter")
-			var whole := &"fission" if design == "fission" else &"tokamak"
-			var given := desk.entries_for(test["ask"], StringName(design), whole, StringName(test.get("part", "")))
-			assert_true(given.any(func(e: KnowledgeEntry) -> bool: return String(e.id) in test["from"]), test["ask"])
-			assert_lte(given.size(), SHOWN)
-
-
-func test_a_question_with_nothing_in_the_entries_finds_nothing() -> void:
-	var search := KnowledgeSearch.new(KnowledgeEntry.load_all())
-	assert_eq(search.find("zebra wallpaper", 5).size(), 0)
-	assert_eq(search.find("", 5).size(), 0)
-	assert_eq(search.known_share("zebra wallpaper"), 0.0)
-	assert_eq(search.known_share("tokamak plasma"), 1.0)
+func test_shared_words_count_for_the_entry_that_has_them() -> void:
+	var search := KnowledgeSearch.new([_entry("Magnets", "They hold it."), _entry("Water", "It cools.")] as Array[KnowledgeEntry])
+	var scores := search.scores("Why so many magnets?")
+	assert_gt(scores[0], 0.0)
+	assert_eq(scores[1], 0.0)
+	assert_eq(Array(search.scores("zebra wallpaper")), [0.0, 0.0])
 
 
 func test_words_for_the_same_thing_meet() -> void:
@@ -114,67 +128,106 @@ func test_words_for_the_same_thing_meet() -> void:
 
 
 func test_sentences_leave_out_headings_and_keep_decimals_whole() -> void:
-	assert_eq(AnswerModel.sentences("## plasma\n\nIt is 6.2 metres. ITER is big!\n\nWhy? Magnets."),
+	var entry := _entry("ITER", "## plasma\n\nIt is 6.2 metres. ITER is big!\n\nWhy? Magnets.")
+	assert_eq(entry.prose(), "It is 6.2 metres. ITER is big!\n\nWhy? Magnets.")
+	assert_eq(EntryMatcher.sentences(entry.prose()),
 			PackedStringArray(["It is 6.2 metres.", "ITER is big!", "Why?", "Magnets."]))
 
 
-func test_a_reply_that_is_not_whole_is_an_error() -> void:
-	var body := func(content: String) -> String:
-		return JSON.stringify({"choices": [{"message": {"content": content}}]})
-	assert_eq(AnswerModel.read_reply(body.call('{"line": 3}'), ["line"])["line"], 3.0)
-	for broken: String in [body.call('{"line": 3, "answer": "It'), body.call('{"other": 1}'), body.call("3"), "", "[]"]:
-		assert_true(AnswerModel.read_reply(broken, ["line"]).has("error"), broken)
+func test_an_entry_ranks_by_its_questions_and_its_sentences_together() -> void:
+	var vectors: WordVectors = autofree(_word_vectors())
+	var entries: Array[KnowledgeEntry] = [
+		_entry("Water", "Nothing else.", ["how hot is plasma"]),
+		_entry("Heat", "how hot is plasma today", ["how hot is plasma"]),
+		_entry("Fuel", "Nothing else."),
+	]
+	var matcher := EntryMatcher.new(entries, vectors)
+	var found := await matcher.find("how hot is plasma", 2)
+	assert_eq(found["entries"].map(func(entry: KnowledgeEntry) -> String: return entry.title), ["Heat", "Water"])
+	var words := KnowledgeSearch.new(entries).scores("how hot is plasma")[1]
+	# Its question fits exactly; of its sentence's six words four are shared.
+	assert_almost_eq(found["sureness"], (1.0 + 4.0 / sqrt(4.0 * 6.0)) / 2.0 + EntryMatcher.WORDS_SHARE * words, 0.001)
+	assert_true("Heat: how hot is plasma today" in vectors.sent[0], "a sentence says what it is about")
 
 
-func test_an_answer_may_not_bring_a_number_or_a_name_of_its_own() -> void:
-	var entry := _entry("ITER", "It weighs 1,000 tonnes and is 6.2 metres wide. China pays.")
-	assert_eq(AnswerCheck.refusal("How heavy?", "It weighs 1000 tonnes, and China pays.", entry), "")
-	assert_eq(AnswerCheck.refusal("Is it 5 metres?", "No, it is 6.2 metres, not 5.", entry), "")
-	assert_eq(AnswerCheck.refusal("How heavy?", "It weighs 23,000 tonnes.", entry), AnswerCheck.NEW_NUMBER % "23000")
-	assert_eq(AnswerCheck.refusal("Who pays?", "It is paid for by Brazil.", entry), AnswerCheck.NEW_NAME % "Brazil")
-	assert_eq(AnswerCheck.refusal("How wide?", "It is 6.2 metres at 1,000 degrees Celsius.", entry), "")
-	assert_eq(AnswerCheck.refusal("Who pays?", " ", entry), AnswerCheck.NOTHING_FOUND)
-	assert_eq(AnswerCheck.refusal("Who pays?", "China pays.", null), AnswerCheck.NOTHING_FOUND)
+func test_only_new_sentences_go_to_the_model() -> void:
+	var vectors: WordVectors = autofree(_word_vectors())
+	var first := await vectors.remembered(["one", "two"])
+	assert_eq(await vectors.remembered(["two", "one"]), [first[1], first[0]] as Array[PackedVector4Array])
+	await vectors.remembered(["two", "three"])
+	assert_eq(vectors.sent, [PackedStringArray(["one", "two"]), PackedStringArray(["three"])] as Array[PackedStringArray])
+	vectors.model = "another"
+	await vectors.remembered(["two", "three"])
+	assert_eq(vectors.sent[-1], PackedStringArray(["two", "three"]), "another model's vectors mean something else")
 
 
-func test_an_answer_goes_out_with_its_entry_and_leaves_no_gap() -> void:
-	_desk({"answer": "Magnets hold it.", "quote": ""})
-	EventBus.emit(AskEvents.QuestionAsked.new("What holds the plasma?"))
+func test_a_sure_answer_is_one_entry() -> void:
+	await _ask_with(QuestionDesk.SURE + 0.01)
 	assert_eq(_heard.size(), 1)
 	assert_is(_heard[0], AskEvents.AnswerFound)
-	assert_not_null(_heard[0].cites)
+	assert_true(_heard[0].sure)
+	assert_eq(_heard[0].entries.size(), 1)
+	assert_eq(_heard[0].entries[0].id, &"tokamak.magnets.solenoid")
+	assert_false(FileAccess.file_exists(LOG))
+
+
+func test_a_less_sure_one_is_the_closest_few() -> void:
+	await _ask_with(QuestionDesk.SURE - 0.01)
+	assert_is(_heard[0], AskEvents.AnswerFound)
+	assert_false(_heard[0].sure)
+	assert_eq(_heard[0].entries.size(), QuestionDesk.CLOSEST_SHOWN)
+	assert_eq(_heard[0].entries[0].id, &"tokamak.magnets.solenoid")
 	assert_false(FileAccess.file_exists(LOG))
 
 
 func test_a_gap_is_logged_with_what_was_on_show() -> void:
-	var desk := _desk({"answer": "", "quote": ""})
-	EventBus.emit(MachineEvents.ExhibitShown.new(MachineDesign.of(&"sparc")))
-	EventBus.emit(MachineEvents.PartChosen.new(&"tokamak.divertor"))
-	EventBus.emit(AskEvents.QuestionAsked.new("  How much does this plasma plate cost? "))
-	EventBus.emit(AskEvents.QuestionAsked.new("zebra wallpaper"))
-	assert_eq(_heard.size(), 2)
+	await _ask_with(QuestionDesk.CLOSE - 0.01, "  Central solenoid ")
+	assert_eq(_heard.size(), 1)
 	assert_is(_heard[0], AskEvents.GapFound)
-	assert_eq(desk.model.looking, KnowledgeEntry.load_entry(&"tokamak.divertor").title)
-	assert_eq(desk.model.calls, 1, "a question about something else never reaches the model")
-	var rows := _logged()
-	assert_eq(rows.size(), 2)
-	assert_eq(rows[0]["question"], "How much does this plasma plate cost?")
-	assert_eq(rows[0]["why"], AnswerCheck.NOTHING_FOUND)
-	assert_eq(rows[0]["design"], "sparc")
-	assert_eq(rows[0]["part"], "tokamak.divertor")
-	assert_eq(rows[0]["nearest"][0], "tokamak.divertor")
-	assert_eq(rows[1]["why"], QuestionDesk.OFF_SUBJECT)
+	var row: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LOG))
+	assert_eq(row["question"], "Central solenoid")
+	assert_almost_eq(row["sureness"], QuestionDesk.CLOSE - 0.01, 0.001)
+	assert_eq(row["design"], "sparc")
+	assert_eq(row["entry"], "tokamak.divertor")
+	assert_eq(row["nearest"][0], "tokamak.magnets.solenoid")
+
+
+func test_it_and_this_are_what_is_on_show() -> void:
+	var desk := _desk()
+	desk.vectors.alike = 0.0
+	EventBus.emit(MachineEvents.ExhibitShown.new(MachineDesign.of(&"sparc")))
+	EventBus.emit(AskEvents.QuestionAsked.new("How big is this one?"))
+	EventBus.emit(MachineEvents.PartChosen.new(&"tokamak.divertor"))
+	EventBus.emit(AskEvents.QuestionAsked.new("What does it do?"))
+	EventBus.emit(AskEvents.QuestionAsked.new("What does iron do?"))
+	assert_eq(desk.vectors.sent.slice(1).map(func(texts: PackedStringArray) -> String: return texts[0]), [
+		"How big is this one?", "How big is SPARC?",
+		"What does it do?", "What does %s do?" % KnowledgeEntry.load_entry(&"tokamak.divertor").title,
+		"What does iron do?"])
+
+
+func test_it_is_the_last_answer_until_a_part_is_chosen() -> void:
+	var desk := _desk()
+	EventBus.emit(AskEvents.QuestionAsked.new("Central solenoid"))
+	EventBus.emit(AskEvents.QuestionAsked.new("How big is it?"))
+	assert_eq(desk.vectors.sent[-1][0], "How big is Central solenoid?")
+	EventBus.emit(AskEvents.EntryPicked.new(KnowledgeEntry.load_entry(&"design.iter")))
+	EventBus.emit(AskEvents.QuestionAsked.new("How big is it?"))
+	assert_eq(desk.vectors.sent[-1][0], "How big is ITER?")
+	EventBus.emit(MachineEvents.PartChosen.new(&"tokamak.divertor"))
+	EventBus.emit(AskEvents.QuestionAsked.new("How big is it?"))
+	assert_eq(desk.vectors.sent[-1][0], "How big is %s?" % KnowledgeEntry.load_entry(&"tokamak.divertor").title)
 
 
 func test_a_model_that_fails_is_not_a_gap() -> void:
-	_desk({"error": "no answer"})
-	EventBus.emit(AskEvents.QuestionAsked.new("What holds the plasma?"))
+	_desk().vectors.failure = "not running"
+	EventBus.emit(AskEvents.QuestionAsked.new("Central solenoid"))
 	assert_eq(_heard.size(), 1)
 	assert_is(_heard[0], AskEvents.AnswerFailed)
 	assert_false(FileAccess.file_exists(LOG))
 
 
-func test_the_box_asks_and_shows_what_comes_back() -> void:
+func test_the_box_asks_and_says_what_came_of_it() -> void:
 	var block := QuestionBlock.new()
 	add_child_autofree(block)
 	var asked: Array[String] = []
@@ -186,14 +239,31 @@ func test_the_box_asks_and_shows_what_comes_back() -> void:
 	EventBus.unsubscribe(AskEvents.QuestionAsked, listen)
 	assert_eq(asked, ["How hot is it?"] as Array[String])
 	assert_false(block.edit.editable)
-	assert_eq(block.answer_label.text, QuestionBlock.LOOKING)
+	assert_eq(block.note_label.text, QuestionBlock.LOOKING)
 
-	EventBus.emit(AskEvents.AnswerFound.new("How hot is it?", "Very.", _entry("The plasma", "")))
-	assert_true(block.edit.editable)
-	assert_eq(block.answer_label.text, "Very.")
-	assert_eq(block.source_label.text, "From: The plasma")
 	EventBus.emit(AskEvents.GapFound.new("How hot is it?"))
-	assert_eq(block.answer_label.text, QuestionBlock.GAP)
-	assert_false(block.source_label.visible)
+	assert_true(block.edit.editable)
+	assert_eq(block.note_label.text, QuestionBlock.GAP)
 	EventBus.emit(AskEvents.AnswerFailed.new("How hot is it?"))
-	assert_eq(block.answer_label.text, QuestionBlock.FAILED)
+	assert_eq(block.note_label.text, QuestionBlock.FAILED)
+
+
+func test_the_panel_shows_the_answer_or_the_closest_to_pick_from() -> void:
+	var panel := ExhibitPanel.new()
+	add_child_autofree(panel)
+	var block := panel.question_block
+	var plasma := _entry("Plasma", "## heat\n\nVery hot.")
+	var water := _entry("Water", "Not so hot.")
+	EventBus.emit(AskEvents.AnswerFound.new("How hot is it?", [plasma] as Array[KnowledgeEntry], true))
+	assert_eq(panel.part_title.text, "Plasma")
+	assert_eq(panel.part_text.text, "Very hot.")
+	assert_false(block.note_label.visible)
+	assert_eq(block.closest_buttons.get_child_count(), 0)
+
+	EventBus.emit(AskEvents.AnswerFound.new("How hot is it?", [plasma, water] as Array[KnowledgeEntry], false))
+	assert_eq(panel.part_title.text, "Plasma")
+	assert_eq(block.note_label.text, QuestionBlock.CLOSEST)
+	assert_eq(block.closest_buttons.get_child_count(), 2)
+	block.closest_buttons.get_child(1).pressed.emit()
+	assert_eq(panel.part_title.text, "Water")
+	assert_eq(panel.part_text.text, "Not so hot.")

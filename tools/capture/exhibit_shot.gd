@@ -4,7 +4,9 @@ extends RefCounted
 const SETTLE_MSEC := 3000
 const QUESTIONS := {
 	"answer": "Why does it need to be hotter than the Sun?",
-	"gap": "How much did the cryostat cost?",
+	"closest": "What does the tall coil right in the middle of the doughnut actually do?",
+	"long": "How is SPARC different from ITER?",
+	"gap": "Who won the football last night?",
 }
 
 var _started := -1
@@ -45,8 +47,10 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	if state == "figure":
 		EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.BUILD))
 		return
-	# <design>_ask_<a key of QUESTIONS>: needs the model the exhibit uses to be running.
+	# <design>_ask_<a key of QUESTIONS>, or <design>_ask_<key>_apart: needs Ollama running, with all-minilm.
 	if state == "ask":
+		if shot.ends_with("_apart"):
+			EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.TAKE_APART))
 		var edit := hall.panel.question_block.edit
 		edit.text = QUESTIONS[shot.get_slice("_", 2)]
 		edit.text_submitted.emit(edit.text)

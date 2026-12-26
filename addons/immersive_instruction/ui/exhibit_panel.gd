@@ -1,8 +1,8 @@
 class_name ExhibitPanel
 extends CanvasLayer
 ## The side panel: mode and design, the power trace, the build steps or the take-apart controls with the
-## design's numbers, the selected part's text, and the box to ask in. It only raises MachineEvents and shows
-## what MachineEvents report.
+## design's numbers, the entry of the selected part or of the last answer, and the box to ask in. It only
+## raises MachineEvents and shows what MachineEvents and AskEvents report.
 
 const WIDTH := 440.0
 const COLORS := {
@@ -63,6 +63,8 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.subscribe(MachineEvents.PlantChanged, _on_plant_changed)
+	EventBus.subscribe(AskEvents.AnswerFound, _on_answer_found)
+	EventBus.subscribe(AskEvents.EntryPicked, _on_entry_picked)
 
 
 func _exit_tree() -> void:
@@ -72,6 +74,8 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.unsubscribe(MachineEvents.PlantChanged, _on_plant_changed)
+	EventBus.unsubscribe(AskEvents.AnswerFound, _on_answer_found)
+	EventBus.unsubscribe(AskEvents.EntryPicked, _on_entry_picked)
 
 
 func _ready() -> void:
@@ -309,8 +313,24 @@ func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
 func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
 	var id := event.id if event.id != &"" else _design.whole
 	var entry := KnowledgeEntry.load_entry(id)
-	part_title.text = entry.title if entry != null else String(id)
-	part_text.text = entry.text if entry != null else ""
+	if entry != null:
+		_show_entry(entry)
+		return
+	part_title.text = String(id)
+	part_text.text = ""
+
+
+func _on_answer_found(event: AskEvents.AnswerFound) -> void:
+	_show_entry(event.entries[0])
+
+
+func _on_entry_picked(event: AskEvents.EntryPicked) -> void:
+	_show_entry(event.entry)
+
+
+func _show_entry(entry: KnowledgeEntry) -> void:
+	part_title.text = entry.title
+	part_text.text = entry.prose()
 	_part_scroll.scroll_vertical = 0
 
 

@@ -1,6 +1,6 @@
 class_name KnowledgeSearch
 extends RefCounted
-## Finds the entries that share the most telling words with a question. No model.
+## Scores the entries by the telling words they share with a question. No model.
 
 ## How much a word counts by where it stands in an entry.
 const TITLE_WEIGHT := 3.0
@@ -27,8 +27,6 @@ const SAME_WORDS := {
 	"built": "build", "invented": "invent", "inventor": "invent",
 }
 
-var entries: Array[KnowledgeEntry] = []
-
 var _counts: Array[Dictionary] = []
 var _lengths: PackedFloat32Array = []
 var _mean_length := 1.0
@@ -38,10 +36,9 @@ var _filler: Dictionary = {}
 static var _words := RegEx.create_from_string("[a-z0-9]+(?:\\.[0-9]+)?")
 
 
-func _init(all: Array[KnowledgeEntry]) -> void:
+func _init(entries: Array[KnowledgeEntry]) -> void:
 	for word in _words.search_all(FILLER_WORDS):
 		_filler[word.get_string()] = true
-	entries = all
 	var total := 0.0
 	for entry in entries:
 		var counts := {}
@@ -58,36 +55,19 @@ func _init(all: Array[KnowledgeEntry]) -> void:
 	_mean_length = maxf(total / maxf(entries.size(), 1.0), 1.0)
 
 
-## The best `limit` entries, best first. Entries that share no telling word with the question are left out.
-func find(question: String, limit: int) -> Array[KnowledgeEntry]:
+## How well each entry's words fit the question, in the order the entries came. 0 for no telling word shared.
+func scores(question: String) -> PackedFloat32Array:
 	var wanted := words_of(question)
-	var scored: Array[Array] = []
-	for i in entries.size():
+	var out := PackedFloat32Array()
+	for i in _counts.size():
 		var score := 0.0
 		for word in wanted:
 			var count := float(_counts[i].get(word, 0.0))
 			if count > 0.0:
 				var held_back := REPEAT_LIMIT * (1.0 - LENGTH_SHARE + LENGTH_SHARE * _lengths[i] / _mean_length)
 				score += _rarity(word) * count * (REPEAT_LIMIT + 1.0) / (count + held_back)
-		if score > 0.0:
-			scored.append([score, i])
-	scored.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	var found: Array[KnowledgeEntry] = []
-	for pair in scored.slice(0, limit):
-		found.append(entries[pair[1]])
-	return found
-
-
-## The share of the question's telling words that any entry has, rare words counting more. 0 to 1.
-func known_share(question: String) -> float:
-	var known := 0.0
-	var all := 0.0
-	for word in words_of(question):
-		var rarity := _rarity(word)
-		all += rarity
-		if _entries_with.has(word):
-			known += rarity
-	return known / all if all > 0.0 else 0.0
+		out.append(score)
+	return out
 
 
 ## The telling words of a text, each once, cut down to a stem.
@@ -119,4 +99,4 @@ func _count(text: String, weight: float, into: Dictionary) -> void:
 
 func _rarity(word: String) -> float:
 	var having := float(_entries_with.get(word, 0))
-	return log(1.0 + (entries.size() - having + 0.5) / (having + 0.5))
+	return log(1.0 + (_counts.size() - having + 0.5) / (having + 0.5))

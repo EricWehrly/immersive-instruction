@@ -1,0 +1,18 @@
+[
+	{"ask": "What is this?", "part": "tokamak.cryostat", "from": ["tokamak.cryostat"]},
+	{"ask": "What does it do?", "part": "tokamak.magnets.solenoid", "from": ["tokamak.magnets.solenoid"]},
+	{"ask": "what's this for", "design": "fission", "part": "fission.control", "from": ["fission.control"]},
+	{"ask": "What is it made of?", "part": "tokamak.blanket", "from": ["tokamak.blanket"]},
+	{"ask": "What does this bit do?", "part": "tokamak.divertor", "from": ["tokamak.divertor"]},
+	{"ask": "why do you need these", "part": "tokamak.magnets.poloidal", "from": ["tokamak.magnets.poloidal"]},
+	{"ask": "How hot does this get?", "part": "tokamak.divertor", "from": ["tokamak.divertor"]},
+	{"ask": "what would happen without it", "part": "tokamak.vessel", "from": ["tokamak.vessel"]},
+	{"ask": "How big is this one?", "design": "spherical", "from": ["design.spherical", "design.compare"]},
+	{"ask": "How big is it?", "design": "sparc", "from": ["design.sparc", "iter-sparc", "design.compare"]},
+	{"ask": "Who built it?", "design": "sparc", "from": ["design.sparc"]},
+	{"ask": "is it running yet", "design": "iter", "from": ["design.iter", "design.compare"]},
+	{"ask": "How does this work?", "design": "fission", "from": ["fission"]},
+	{"ask": "What stops it from blowing up?", "design": "fission", "part": "fission.containment", "from": ["fission.containment", "fission.accidents", "fission.vessel", "fission.control"]},
+	{"ask": "how much does this bit cost", "part": "tokamak.divertor", "gap": "close"},
+	{"ask": "Who painted it?", "part": "tokamak.cryostat", "gap": "far"}
+]

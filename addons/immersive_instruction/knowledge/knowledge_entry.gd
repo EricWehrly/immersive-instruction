@@ -18,6 +18,12 @@ static func path_for(part_id: StringName) -> String:
 	return "%s/%s/%s.md" % [ROOT, String(part_id).get_slice(".", 0), part_id]
 
 
+## The text without the headings a comparison has between its parts.
+func prose() -> String:
+	var paragraphs := Array(text.split("\n\n", false))
+	return "\n\n".join(paragraphs.filter(func(paragraph: String) -> bool: return not paragraph.begins_with("## ")))
+
+
 ## Null when there is no such file.
 static func load_entry(part_id: StringName) -> KnowledgeEntry:
 	var path := path_for(part_id)

@@ -5,8 +5,8 @@ extends RefCounted
 const PATH := "user://knowledge_gaps.jsonl"
 
 
-static func add(question: String, why: String, nearest: Array[KnowledgeEntry], design: StringName,
-		part: StringName, path: String = PATH) -> void:
+static func add(question: String, sureness: float, nearest: Array[KnowledgeEntry], design: StringName,
+		entry: StringName, path: String = PATH) -> void:
 	var file := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
 	if file == null:
 		push_warning("Could not write %s: %s" % [path, error_string(FileAccess.get_open_error())])
@@ -15,8 +15,8 @@ static func add(question: String, why: String, nearest: Array[KnowledgeEntry], d
 	file.store_line(JSON.stringify({
 		"time": Time.get_datetime_string_from_system(true) + "Z",
 		"question": question,
-		"why": why,
-		"nearest": nearest.map(func(entry: KnowledgeEntry) -> String: return String(entry.id)),
+		"sureness": snappedf(sureness, 0.001),
+		"nearest": nearest.map(func(near: KnowledgeEntry) -> String: return String(near.id)),
 		"design": design,
-		"part": part,
+		"entry": entry,
 	}))

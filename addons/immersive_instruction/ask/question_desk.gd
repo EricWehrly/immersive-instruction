@@ -1,79 +1,65 @@
 class_name QuestionDesk
 extends Node
-## Takes a visitor's question and gives an answer that rests on an entry, or admits it has none and logs
-## the question. It remembers which design and part are on show, for "what does this do?".
+## Takes a visitor's question and gives the entry that answers it, or the closest few, or admits it has none
+## and logs the question. It remembers which design and entry are on show, for "what does this do?".
 
-const ENTRIES_GIVEN := 5
-## Below this share of known words the question is about something else, and the model is not asked.
-const LEAST_KNOWN := 0.18
-const OFF_SUBJECT := "too few of its words are in any entry"
-const POINTING := ["it", "its", "this", "that", "here", "these", "those", "there"]
+## How sure the matcher has to be to show an entry as the answer, and to show any at all. Measured for
+## all-minilm (docs/plans/ask-the-machine.md): another model, or many more `asks`, needs them measured again.
+const SURE := 0.82
+const CLOSE := 0.65
+const CLOSEST_SHOWN := 3
 
-var model := AnswerModel.new()
+var vectors := SentenceVectors.new()
 var log_path := GapLog.PATH
 
-var _search := KnowledgeSearch.new(KnowledgeEntry.load_all())
+var _matcher: EntryMatcher
 var _design := &""
-var _whole := &""
-var _part := &""
+## The part chosen, or the entry last given as an answer: the panel shows whichever came last.
+var _entry := &""
 var _busy := false
+
+## A word for whatever is on show, with the noun people put after it.
+static var _pointing := RegEx.create_from_string("(?i)\\b(?:it|this|that|these|those)\\b(?: (?:one|bit|part|piece|thing)\\b)?")
 
 
 func _enter_tree() -> void:
 	EventBus.subscribe(AskEvents.QuestionAsked, _on_question_asked)
 	EventBus.subscribe(MachineEvents.ExhibitShown, _on_exhibit_shown)
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.subscribe(AskEvents.EntryPicked, _on_entry_picked)
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(AskEvents.QuestionAsked, _on_question_asked)
 	EventBus.unsubscribe(MachineEvents.ExhibitShown, _on_exhibit_shown)
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.unsubscribe(AskEvents.EntryPicked, _on_entry_picked)
 
 
 func _ready() -> void:
-	add_child(model)
+	add_child(vectors)
+	_matcher = EntryMatcher.new(KnowledgeEntry.load_all(), vectors)
 
 
-## {answer, cites (the KnowledgeEntry), given, why (it was refused, empty when it was not), quote}, and
-## `error` when the model failed.
-func answer(question: String, design: StringName, whole: StringName, part: StringName) -> Dictionary:
-	var given := entries_for(question, design, whole, part)
-	var out := {"answer": "", "cites": null, "given": given, "why": "", "quote": ""}
-	if given.is_empty() or _search.known_share(question) < LEAST_KNOWN:
-		out["why"] = OFF_SUBJECT
-		return out
-	var looking := KnowledgeEntry.load_entry(part if part != &"" else whole) if _points(question) else null
-	var said := await model.reply(question, looking.title if looking != null else "", given)
-	out.merge(said, true)
-	if said.has("error"):
-		out["why"] = said["error"]
-		return out
-	out["why"] = AnswerCheck.refusal(question, said["answer"], said["cites"])
-	return out
+## {entries (the closest few, best first), sureness}, or {error} when the model could not be reached.
+## `design` and `entry` are what is on show, `entry` empty for the whole machine.
+func answer(question: String, design: StringName, entry: StringName) -> Dictionary:
+	var found := await _matcher.find(question, CLOSEST_SHOWN)
+	var pointing := _pointing.search(question)
+	if found.has("error") or pointing == null:
+		return found
+	# "it" may as well mean something the question names itself, so the surer reading wins.
+	var named := question.substr(0, pointing.get_start()) + _title_on_show(design, entry) + question.substr(pointing.get_end())
+	var meant := await _matcher.find(named, CLOSEST_SHOWN)
+	return found if meant.has("error") or meant["sureness"] <= found["sureness"] else meant
 
 
-## What the search finds, led by what the visitor is looking at when the question points at it.
-func entries_for(question: String, design: StringName, whole: StringName, part: StringName) -> Array[KnowledgeEntry]:
-	var given: Array[KnowledgeEntry] = []
-	if _points(question):
-		var shown := KnowledgeEntry.load_entry(StringName("design.%s" % design))
-		if part != &"":
-			shown = KnowledgeEntry.load_entry(part)
-		elif shown == null:
-			shown = KnowledgeEntry.load_entry(whole)
+static func _title_on_show(design: StringName, entry: StringName) -> String:
+	for id: StringName in [entry, StringName("design.%s" % design), design]:
+		var shown := KnowledgeEntry.load_entry(id)
 		if shown != null:
-			given.append(shown)
-	for entry in _search.find(question, ENTRIES_GIVEN):
-		if given.size() < ENTRIES_GIVEN and not given.any(func(e: KnowledgeEntry) -> bool: return e.id == entry.id):
-			given.append(entry)
-	return given
-
-
-## Whether the question is about whatever is on show, rather than naming its subject.
-static func _points(question: String) -> bool:
-	var words := question.to_lower().replace("?", "").split(" ", false)
-	return Array(words).any(func(word: String) -> bool: return word in POINTING)
+			return shown.title
+	return String(design)
 
 
 func _on_question_asked(event: AskEvents.QuestionAsked) -> void:
@@ -82,24 +68,30 @@ func _on_question_asked(event: AskEvents.QuestionAsked) -> void:
 		return
 	_busy = true
 	var design := _design
-	var part := _part
-	var out := await answer(question, design, _whole, part)
+	var entry := _entry
+	var found := await answer(question, design, entry)
 	_busy = false
-	if out.has("error"):
-		push_warning("No answer to \"%s\": %s" % [question, out["error"]])
+	if found.has("error"):
+		push_warning("No answer to \"%s\": %s" % [question, found["error"]])
 		EventBus.emit(AskEvents.AnswerFailed.new(question))
 		return
-	if out["why"] != "":
-		GapLog.add(question, out["why"], out["given"], design, part, log_path)
+	var entries: Array[KnowledgeEntry] = found["entries"]
+	if found["sureness"] < CLOSE:
+		GapLog.add(question, found["sureness"], entries, design, entry, log_path)
 		EventBus.emit(AskEvents.GapFound.new(question))
 		return
-	EventBus.emit(AskEvents.AnswerFound.new(question, out["answer"], out["cites"]))
+	var sure: bool = found["sureness"] >= SURE
+	_entry = entries[0].id
+	EventBus.emit(AskEvents.AnswerFound.new(question, entries.slice(0, 1) if sure else entries, sure))
 
 
 func _on_exhibit_shown(event: MachineEvents.ExhibitShown) -> void:
 	_design = event.design.id
-	_whole = event.design.whole
 
 
 func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
-	_part = event.id
+	_entry = event.id
+
+
+func _on_entry_picked(event: AskEvents.EntryPicked) -> void:
+	_entry = event.entry.id
