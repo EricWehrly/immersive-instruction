@@ -29,7 +29,8 @@ differences, fusion, fission, the power plant and the energy comparisons.
 **Finding entries.** Word search over title, `asks` and body, in GDScript, with no model at all
 (`ask/knowledge_search.gd`). On questions it had not met, a right entry was among the first five for 26 of 27
 and 24 of 27. After adding the missing `asks` it is for all 96 answerable questions, and the tests hold it to
-that. An embedding model is not needed.
+that. That is enough while a writing model picks among the five. With no writing model the order matters, and a
+sentence matcher orders them better (see "Which small model").
 
 **The gap decision is made mostly outside the model.** Small models would rather invent than decline, so:
 1. too few of the question's words are in any entry: a gap, and the model is never called;
@@ -119,12 +120,36 @@ in it. Most refusals were cured by rewording an entry, not by a rule.
 
 ## Which small model
 
-**On hold.** You doubt that typed questions need a model of this size. So the first thing to measure is no writing
-model at all: the search picks an entry, and the entry is shown as it was written. That removes the invented
-answers; what is left is telling a gap from a question it can answer. It is being measured on the same three test
-sets, with parts under 100 MB each.
+**On hold.** You doubt that typed questions need a model of this size. So another session measured doing it with no
+writing model: a small sentence matcher picks an entry, and the entry is shown as it was written.
 
-If that falls short, these are next, all Apache 2.0, sizes from Hugging Face on 2026-12-25. The one writing model
+The matcher is all-MiniLM-L6-v2 (46 MB, Apache 2.0), on the processor, about 12 ms a question. An entry's rank is the
+average of its best match among its `asks` and title and its best match among its sentences, plus 0.02 times its word
+search score (BM25). How sure it is comes from the best single match. Each set was run on the entries as they stood
+before its patches:
+
+| Set | Right entry first | In the first three |
+|---|---|---|
+| `questions.json` | 36 of 40 | 40 of 40 |
+| `questions_fresh.json` | 25 of 29 | 28 of 29 |
+| `questions_third.json` | 23 of 27 | 26 of 27 |
+
+With cut-offs set on the first two sets, on the third:
+
+| Best match | What the box shows | 27 answerable | 18 gaps |
+|---|---|---|---|
+| 0.79 and over | the entry | 6, all right | 0 |
+| 0.61 to 0.79 | "the closest I have", plus two more | 13 right first, 2 right among the three, 1 wrong | 3 |
+| under 0.61 | "I don't know that one", and the gap log | 5 wrongly | 15 |
+
+Beside `qwen2.5:7b` on the same set: the right entry is on show for 21 of 27, against 18 right answers; 3 of 18 gaps
+get a "closest" entry, against none. The two are not quite the same measure, since an entry on show still has to be
+read to find the answer. A few variants were looked at on the third set, so a clean score needs a fourth.
+
+Two extra checks for the gaps, a duplicate-question model and a reading model (82 MB each), gained too little and
+were deleted.
+
+If you would rather the guide worded its own answers, these are next, all Apache 2.0, sizes from Hugging Face on 2026-12-25. The one writing model
 tried under 100 MB failed (SmolLM2-135M, above).
 
 | Candidate | Q4_K_M | Why |
@@ -173,17 +198,18 @@ plugin that takes ready-made pronunciations or through a small runtime of its ow
 | | What | Needs |
 |---|---|---|
 | `knowledge-base` | Done: 53 entries with sources, search, the test questions | nothing |
-| `ask-typed` | The question box, the gap rules and the gap log work, with `qwen2.5:7b`. Left: what answers without your Ollama | the measurement without a writing model |
+| `ask-typed` | The question box, the gap rules and the gap log work, with `qwen2.5:7b`. Left: what answers without your Ollama | question 1 below |
 | `ask-spoken` | Whisper in | `ask-typed` |
 | `answer-spoken` | Kokoro reads the answer out | `ask-typed`; your pick among its voices |
 | `show-me` | The answer pulls out and lights the part it is about | `ask-typed`, `take-apart` |
 
 ## Open questions
 
-1. **Is the entry as written a good enough answer, or should the guide word its own?** Default: as written, if
-   the search can tell the gaps apart. It costs almost nothing to run and cannot invent, but gives the whole
-   entry, not a reply to the exact question. Wording its own needs a model of about 1.3 GB (Qwen3.5-2B, with
-   28 MB of llama.cpp), and nothing that size is downloaded without your yes.
+1. **Is the entry as written a good enough answer, or should the guide word its own?** Default: as written, with
+   the 46 MB matcher. It cannot invent and leaves the graphics card alone, but it gives the whole entry, not a
+   reply to the exact question, and often says "the closest I have". Wording its own needs a model of about
+   1.3 GB (Qwen3.5-2B, with 28 MB of llama.cpp), not yet tried, and nothing that size is downloaded without your
+   yes. The question box is not switched over until you choose.
 2. **Which of Kokoro's voices?** Five are recorded reading our own lines. Default: Heart, which its maker
    grades best.
 3. **When it does not know, may it answer from the model's own memory, marked as unchecked?** Default: no,
