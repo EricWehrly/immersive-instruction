@@ -257,7 +257,7 @@ func test_the_panel_shows_the_answer_or_the_closest_to_pick_from() -> void:
 	var water := _entry("Water", "Not so hot.")
 	EventBus.emit(AskEvents.AnswerFound.new("How hot is it?", [plasma] as Array[KnowledgeEntry], true))
 	assert_eq(panel.part_title.text, "Plasma")
-	assert_eq(panel.part_text.text, "Very hot.")
+	assert_eq(panel.part_text.said, "Very hot.")
 	assert_false(block.note_label.visible)
 	assert_eq(block.closest_buttons.get_child_count(), 0)
 
@@ -267,4 +267,4 @@ func test_the_panel_shows_the_answer_or_the_closest_to_pick_from() -> void:
 	assert_eq(block.closest_buttons.get_child_count(), 2)
 	block.closest_buttons.get_child(1).pressed.emit()
 	assert_eq(panel.part_title.text, "Water")
-	assert_eq(panel.part_text.text, "Not so hot.")
+	assert_eq(panel.part_text.said, "Not so hot.")

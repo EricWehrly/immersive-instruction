@@ -45,3 +45,51 @@ class GapFound extends RefCounted:
 
 	func _init(asked: String) -> void:
 		question = asked
+
+
+## Happened: the talk key went down (`on`), or came up.
+class Listening extends RefCounted:
+	var on: bool
+
+	func _init(value: bool) -> void:
+		on = value
+
+
+## Happened: what was said into the microphone gave no question. `why` is for the visitor.
+class NothingHeard extends RefCounted:
+	var why: String
+
+	func _init(value: String) -> void:
+		why = value
+
+
+## Happened: a question said "this" while the visitor pointed at a part.
+class SubjectHeard extends RefCounted:
+	var id: StringName
+
+	func _init(part_id: StringName) -> void:
+		id = part_id
+
+
+## Happened: the voice reached the word `from`..`to` of `text`. `to` is 0 when it is done with the text.
+class WordSpoken extends RefCounted:
+	var text: String
+	var from: int
+	var to: int
+
+	func _init(line: String, start: int, end: int) -> void:
+		text = line
+		from = start
+		to = end
+
+
+## Happened: one of the things the guide needs works, or does not, and why.
+class FeatureChecked extends RefCounted:
+	var feature: String
+	var works: bool
+	var detail: String
+
+	func _init(name: String, ok: bool, more: String) -> void:
+		feature = name
+		works = ok
+		detail = more

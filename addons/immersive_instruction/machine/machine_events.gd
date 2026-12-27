@@ -232,3 +232,19 @@ class VisitChanged extends RefCounted:
 	func _init(walking: bool, at: Place) -> void:
 		on_foot = walking
 		place = at
+
+
+## Happened: the visitor points at another part, or at none (empty).
+class PointedAt extends RefCounted:
+	var id: StringName
+
+	func _init(part_id: StringName) -> void:
+		id = part_id
+
+
+## Happened: the guide is now talking about this part, or about none (empty). Selects nothing.
+class PartSpokenOf extends RefCounted:
+	var id: StringName
+
+	func _init(part_id: StringName) -> void:
+		id = part_id

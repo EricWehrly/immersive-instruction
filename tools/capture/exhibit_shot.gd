@@ -70,6 +70,9 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	if state == "walk":
 		var place: String = shot.get_slice("_", 2).to_upper()
 		EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place[place]))
+		# <design>_walk_<place>_<a key of QUESTIONS> also asks it there.
+		if shot.get_slice_count("_") > 3:
+			EventBus.emit(AskEvents.QuestionAsked.new(QUESTIONS[shot.get_slice("_", 3)]))
 		return
 	if state == "build":
 		EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.BUILD))

@@ -23,6 +23,8 @@ var _out: Dictionary = {}
 var _out_value: Dictionary = {}
 var _out_ease: Dictionary = {}
 var _highlight: Material
+## The part being talked about, which glows in place of the selected one while it is.
+var _spoken := &""
 
 
 func _init(highlight: Material = null) -> void:
@@ -34,6 +36,7 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.PutBackAsked, _on_put_back_asked)
 	EventBus.subscribe(MachineEvents.CutawayAsked, _on_cutaway_asked)
 	EventBus.subscribe(InteractivePartActivated, _on_part_activated)
+	EventBus.subscribe(MachineEvents.PartSpokenOf, _on_part_spoken_of)
 
 
 func _exit_tree() -> void:
@@ -41,6 +44,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.PutBackAsked, _on_put_back_asked)
 	EventBus.unsubscribe(MachineEvents.CutawayAsked, _on_cutaway_asked)
 	EventBus.unsubscribe(InteractivePartActivated, _on_part_activated)
+	EventBus.unsubscribe(MachineEvents.PartSpokenOf, _on_part_spoken_of)
 
 
 ## Takes over a freshly built, assembled machine.
@@ -57,6 +61,7 @@ func set_machine(parts: Array[MachinePart], cut: bool) -> void:
 		_out_value[part.id] = 0.0
 		_out_ease[part.id] = MotionEase.new()
 	selected = &""
+	_spoken = &""
 	click_toggles = true
 	_set_cutaway(cut)
 	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
@@ -110,9 +115,8 @@ func set_present(part_id: StringName, on: bool) -> void:
 
 
 func select(part_id: StringName) -> void:
-	for part in _parts:
-		part.set_highlight(_highlight if part.id == part_id else null)
 	selected = part_id
+	_glow()
 	EventBus.emit(MachineEvents.PartChosen.new(selected))
 
 
@@ -175,6 +179,17 @@ func boxes() -> Array[AABB]:
 
 func _process(delta: float) -> void:
 	step(delta)
+
+
+func _glow() -> void:
+	var lit := _spoken if _spoken != &"" else selected
+	for part in _parts:
+		part.set_highlight(_highlight if part.id == lit else null)
+
+
+func _on_part_spoken_of(event: MachineEvents.PartSpokenOf) -> void:
+	_spoken = event.id
+	_glow()
 
 
 # Puts everything where it is asked to be without the travel.

@@ -8,7 +8,6 @@ const SOLID_LAYER := 1 << 1
 const PLASMA := &"tokamak.plasma"
 const FADE_SECONDS := 0.25
 const RAIL_HEIGHT := 1.05
-const AIM_REACH := 200.0
 ## Feet this far under the floor have fallen off.
 const FALLEN := 5.0
 
@@ -105,20 +104,10 @@ func end() -> void:
 	EventBus.emit(MachineEvents.VisitChanged.new(false, place))
 
 
-## Selects the part under the middle of the view. The plasma only when nothing is behind it.
+## Selects the part under the middle of the view.
 func describe_aim() -> void:
-	var from := walker.camera.global_position
-	var query := PhysicsRayQueryParameters3D.create(from, from - walker.camera.global_basis.z * AIM_REACH, 1)
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
-	var space := get_world_3d().direct_space_state
-	var plasma: InteractiveViewerPart
-	var hit := space.intersect_ray(query)
-	while not hit.is_empty() and (hit["collider"] as InteractiveViewerPart).id == PLASMA:
-		plasma = hit["collider"]
-		query.exclude = query.exclude + [hit["rid"]]
-		hit = space.intersect_ray(query)
-	var part: InteractiveViewerPart = plasma if hit.is_empty() else hit["collider"]
+	var camera := walker.camera
+	var part := MachinePointer.part_along(get_world_3d(), camera.global_position, -camera.global_basis.z)
 	if part != null:
 		part.activate()
 

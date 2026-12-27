@@ -45,7 +45,7 @@ func test_selecting_a_part_shows_its_text() -> void:
 	_part(&"tokamak.divertor").activate()
 	var entry := KnowledgeEntry.load_entry(&"tokamak.divertor")
 	assert_eq(_hall.panel.part_title.text, entry.title)
-	assert_eq(_hall.panel.part_text.text, entry.text)
+	assert_eq(_hall.panel.part_text.said, entry.text)
 
 
 func test_each_design_button_shows_that_design() -> void:

@@ -18,3 +18,4 @@ tests/results.xml
 Thumbs.db
 .claude/settings.local.json
 .claude/worktrees/
+/runtime/

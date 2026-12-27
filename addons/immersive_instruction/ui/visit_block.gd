@@ -1,29 +1,34 @@
 class_name VisitBlock
 extends Control
-## What is on screen while on foot: the three places, Leave, the keys, the described part and the dot
-## that shows the aim. Only raises MachineEvents and shows what they report.
+## What is on screen while on foot: the three places, Leave, the keys, what was asked, the described part or
+## answer, and the dot that shows the aim. Only raises MachineEvents and shows what they and AskEvents report.
 
 const WIDTH := 360.0
 const PLACE_LABELS := {MachineEvents.Place.HALL: "1 Hall", MachineEvents.Place.MAGNETS: "2 Magnets",
 		MachineEvents.Place.CHAMBER: "3 Chamber"}
 const PLACE_KEYS := {KEY_1: MachineEvents.Place.HALL, KEY_2: MachineEvents.Place.MAGNETS,
 		KEY_3: MachineEvents.Place.CHAMBER}
-const KEYS_LINE := "WASD walk   Shift run   Ctrl crouch   click: what is that   Space pause   Esc frees the mouse   Backspace leave"
+const KEYS_LINE := "WASD walk   Shift run   Ctrl crouch   click: what is that   hold V: ask   Space pause   Esc frees the mouse   Backspace leave"
 
 var place_buttons: Dictionary = {}
 var leave_button := Button.new()
 var part_title := Label.new()
-var part_text := Label.new()
+var part_text := SpokenLabel.new()
+var question_block := QuestionBlock.new()
 
 
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.subscribe(AskEvents.AnswerFound, _on_answer_found)
+	EventBus.subscribe(AskEvents.EntryPicked, _on_entry_picked)
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.unsubscribe(AskEvents.AnswerFound, _on_answer_found)
+	EventBus.unsubscribe(AskEvents.EntryPicked, _on_entry_picked)
 
 
 func _ready() -> void:
@@ -78,12 +83,14 @@ func _ready() -> void:
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	keys.add_theme_font_size_override("font_size", 13)
 	column.add_child(keys)
+	# Nothing to type in: the keys are for walking.
+	question_block.edit.visible = false
+	column.add_child(question_block)
 	part_title.theme_type_variation = UiThemeBuilder.HEADING
 	part_title.add_theme_font_size_override("font_size", 18)
 	part_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(part_title)
-	part_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	part_text.add_theme_font_size_override("font_size", 14)
+	part_text.add_theme_font_size_override("normal_font_size", 14)
 	column.add_child(part_text)
 
 
@@ -114,7 +121,19 @@ func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:
 # Nothing selected leaves the block small, so the view stays open.
 func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
 	var entry := KnowledgeEntry.load_entry(event.id) if event.id != &"" else null
+	_show_entry(entry, entry.text if entry != null else "")
+
+
+func _on_answer_found(event: AskEvents.AnswerFound) -> void:
+	_show_entry(event.entries[0], event.entries[0].prose())
+
+
+func _on_entry_picked(event: AskEvents.EntryPicked) -> void:
+	_show_entry(event.entry, event.entry.prose())
+
+
+func _show_entry(entry: KnowledgeEntry, words: String) -> void:
 	part_title.visible = entry != null
 	part_text.visible = entry != null
 	part_title.text = entry.title if entry != null else ""
-	part_text.text = entry.text if entry != null else ""
+	part_text.said = words

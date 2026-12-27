@@ -16,10 +16,16 @@ var _matcher: EntryMatcher
 var _design := &""
 ## The part chosen, or the entry last given as an answer: the panel shows whichever came last.
 var _entry := &""
+var _pointed := &""
+## What was pointed at when the talk key was let go: the mouse may have moved on by the time it is heard.
+var _pointed_when_talking := &""
 var _busy := false
 
 ## A word for whatever is on show, with the noun people put after it.
 static var _pointing := RegEx.create_from_string("(?i)\\b(?:it|this|that|these|those)\\b(?: (?:one|bit|part|piece|thing)\\b)?")
+## The words that go with a pointing finger. "it" goes with what was said before.
+static var _demonstrative := RegEx.create_from_string(
+		"(?i)\\b(?:this|that|these|those)\\b(?! (?:machine|tokamak|reactor|place)\\b)")
 
 
 func _enter_tree() -> void:
@@ -27,6 +33,8 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.ExhibitShown, _on_exhibit_shown)
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.subscribe(AskEvents.EntryPicked, _on_entry_picked)
+	EventBus.subscribe(MachineEvents.PointedAt, _on_pointed_at)
+	EventBus.subscribe(AskEvents.Listening, _on_listening)
 
 
 func _exit_tree() -> void:
@@ -34,6 +42,8 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.ExhibitShown, _on_exhibit_shown)
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.unsubscribe(AskEvents.EntryPicked, _on_entry_picked)
+	EventBus.unsubscribe(MachineEvents.PointedAt, _on_pointed_at)
+	EventBus.unsubscribe(AskEvents.Listening, _on_listening)
 
 
 func _ready() -> void:
@@ -69,6 +79,11 @@ func _on_question_asked(event: AskEvents.QuestionAsked) -> void:
 	_busy = true
 	var design := _design
 	var entry := _entry
+	var pointed := _pointed_when_talking if _pointed_when_talking != &"" else _pointed
+	_pointed_when_talking = &""
+	if pointed != &"" and _demonstrative.search(question) != null:
+		entry = pointed
+		EventBus.emit(AskEvents.SubjectHeard.new(pointed))
 	var found := await answer(question, design, entry)
 	_busy = false
 	if found.has("error"):
@@ -95,3 +110,11 @@ func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
 
 func _on_entry_picked(event: AskEvents.EntryPicked) -> void:
 	_entry = event.entry.id
+
+
+func _on_pointed_at(event: MachineEvents.PointedAt) -> void:
+	_pointed = event.id
+
+
+func _on_listening(event: AskEvents.Listening) -> void:
+	_pointed_when_talking = &"" if event.on else _pointed

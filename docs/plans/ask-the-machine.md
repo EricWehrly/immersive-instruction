@@ -230,14 +230,28 @@ covers language, Whisper and speech. Not chosen for this half:
 It stays a candidate for speech. Kokoro runs without espeak-ng (see Voice, below), either through a build of the
 plugin that takes ready-made pronunciations or through a small runtime of its own.
 
-## Then: voice
+## Voice
 
-- **In:** Whisper (MIT), `base.en` or `small.en` to start; `large-v3-turbo` if accents or jargon need it.
-  Hold a key to talk; in the headset, hold a button. No always-on listening.
-- **Out:** Kokoro 82M, your pick by ear ([what was compared, and how it runs here](../research/text-to-speech.md)), voice Heart. Six
-  tokamak answers are recorded ahead of time (`tools/voice/render.sh`) as
-  `addons/immersive_instruction/voice/<id>.ogg` with a time for each word; no speech model runs in the game, and the
-  other answers are only highlighted, at a speaking pace.
+**In, built:** hold V and speak. whisper.cpp's server (MIT, `tools/fetch_runtime.sh`, on the processor) with `base.en`,
+started and stopped by the game. What it heard shows as "You: ..." and is asked as if typed. No always-on listening.
+It is given the part names as a hint. About 0.8 s a question on a synthetic voice *(your voice and microphone not
+tried)*.
+
+**Out, built:** the question and then the answer light up word by word, at the recording's pace where there is one,
+else at 15 characters a second in silence.
+
+**Out, recordings:** Kokoro 82M, your pick by ear ([what was compared, and how it runs here](../research/text-to-speech.md)),
+voice Heart, reads six tokamak
+answers ahead of time (`tools/voice/render.sh`), kept as `addons/immersive_instruction/voice/<id>.ogg` with a time for
+each word. Speaking any answer while the game runs is not built.
+
+**Pointing:** "this" and "that" mean the part under the mouse, or under the middle of the view on foot. That part, and
+the part an answer is about, glow while they are talked about. A controller only needs another ray
+(`MachinePointer.part_along`).
+
+**At start:** the top left lists what works: answering (Ollama), speech to text, microphone, recorded voice. It goes
+away when all do.
+
 - **Target:** first sound within 1.5 s of letting go of the key *(assumed)*.
 - **Words it cannot know:** tokamak, ITER, divertor and the like get a hand-written pronunciation. Kokoro's own
   dictionary covers the rest: all 1,013 words of today's tokamak entries, with only two more added by hand.
@@ -248,15 +262,15 @@ plugin that takes ready-made pronunciations or through a small runtime of its ow
 | | What | Needs |
 |---|---|---|
 | `knowledge-base` | Done: 53 entries with sources, search, the test questions | nothing |
-| `ask-typed` | The question box, the three answers and the gap log work, with the sentence matcher in your Ollama. Left: what runs the matcher without it | question 1 below |
-| `ask-spoken` | Whisper in | `ask-typed` |
-| `answer-spoken` | Kokoro reads the answer out | `ask-typed`; your pick among its voices |
-| `show-me` | The answer pulls out and lights the part it is about | `ask-typed`, `take-apart` |
+| `ask-typed` | Done: the question box, the three answers and the gap log, with the sentence matcher in your Ollama | nothing |
+| `ask-spoken` | Done: hold V, Whisper | `ask-typed` |
+| `answer-spoken` | Six recorded answers, the rest shown word by word. Left: speaking any answer | Kokoro running beside the game |
+| `show-me` | The part talked about glows. Left: pulling it out | `ask-typed`, `take-apart` |
 
 ## Open questions
 
-1. **What runs the matcher where there is no Ollama?** Default: `llama-server`, 28 MB, started and stopped by the
-   game. It costs one download and a second program running; nothing changes on this machine until then.
+1. **What runs the matcher where there is no Ollama?** Answered for now: Ollama, started before the game.
+   `llama-server` (28 MB) stays the candidate for later.
 2. **Which of Kokoro's voices?** Five are recorded reading our own lines. Default: Heart, which its maker
    grades best.
 3. **When it does not know, may a later writing model answer from its own memory, marked as unchecked?** Default: no,

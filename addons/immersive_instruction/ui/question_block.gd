@@ -1,15 +1,19 @@
 class_name QuestionBlock
 extends VBoxContainer
-## The box a visitor types a question in, what the guide says when it has no answer, and the closest entries
-## to pick from when it is not sure. The entry itself is shown by the panel. Only raises AskEvents.
+## The box a visitor types a question in, what was asked (typed or heard), what the guide says when it has no
+## answer, and the closest entries to pick from when it is not sure. The entry itself is shown by whoever holds
+## this. Only raises AskEvents.
 
 const LONGEST_QUESTION := 200
 const LOOKING := "Looking it up..."
 const CLOSEST := "I'm not sure that answers it. The closest I have:"
 const GAP := "I don't know that one. I've written your question down, so that the answer can be added."
 const FAILED := "The guide can't answer just now."
+const LISTENING := "Listening... let go of V when you're done."
+const HEARING := "Working out what you said..."
 
 var edit := LineEdit.new()
+var asked_label := SpokenLabel.new()
 var note_label := Label.new()
 var closest_buttons := HFlowContainer.new()
 
@@ -19,6 +23,9 @@ func _enter_tree() -> void:
 	EventBus.subscribe(AskEvents.GapFound, _on_gap_found)
 	EventBus.subscribe(AskEvents.AnswerFailed, _on_answer_failed)
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.subscribe(AskEvents.QuestionAsked, _on_question_asked)
+	EventBus.subscribe(AskEvents.Listening, _on_listening)
+	EventBus.subscribe(AskEvents.NothingHeard, _on_nothing_heard)
 
 
 func _exit_tree() -> void:
@@ -26,14 +33,21 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(AskEvents.GapFound, _on_gap_found)
 	EventBus.unsubscribe(AskEvents.AnswerFailed, _on_answer_failed)
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.unsubscribe(AskEvents.QuestionAsked, _on_question_asked)
+	EventBus.unsubscribe(AskEvents.Listening, _on_listening)
+	EventBus.unsubscribe(AskEvents.NothingHeard, _on_nothing_heard)
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
-	edit.placeholder_text = "Ask a question, then press Enter"
+	edit.placeholder_text = "Type and press Enter, or hold V and speak"
 	edit.max_length = LONGEST_QUESTION
 	edit.text_submitted.connect(_ask)
 	add_child(edit)
+	asked_label.prefix = "You: "
+	asked_label.add_theme_font_size_override("normal_font_size", 15)
+	asked_label.visible = false
+	add_child(asked_label)
 	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note_label.add_theme_font_size_override("font_size", 16)
 	add_child(note_label)
@@ -50,9 +64,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _ask(question: String) -> void:
 	if question.strip_edges() == "":
 		return
-	edit.editable = false
 	edit.release_focus()
-	_say(LOOKING)
 	EventBus.emit(AskEvents.QuestionAsked.new(question))
 
 
@@ -74,6 +86,28 @@ func _say(note: String, entries: Array[KnowledgeEntry] = []) -> void:
 		button.set_pressed_no_signal(entry == entries[0])
 		button.pressed.connect(_pick.bind(entry))
 		closest_buttons.add_child(button)
+
+
+func _show_asked(question: String) -> void:
+	asked_label.said = question
+	asked_label.visible = question != ""
+
+
+func _on_question_asked(event: AskEvents.QuestionAsked) -> void:
+	_show_asked(event.question.strip_edges())
+	edit.editable = false
+	_say(LOOKING)
+
+
+func _on_listening(event: AskEvents.Listening) -> void:
+	if event.on:
+		_show_asked("")
+	_say(LISTENING if event.on else HEARING)
+
+
+func _on_nothing_heard(event: AskEvents.NothingHeard) -> void:
+	edit.editable = true
+	_say(event.why)
 
 
 func _pick(entry: KnowledgeEntry) -> void:
@@ -102,3 +136,4 @@ func _on_answer_failed(_event: AskEvents.AnswerFailed) -> void:
 func _on_part_chosen(_event: MachineEvents.PartChosen) -> void:
 	if edit.editable:
 		_say("")
+		_show_asked("")

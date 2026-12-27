@@ -40,7 +40,7 @@ var trace_block := PowerTraceBlock.new()
 var change_block := DesignChangeBlock.new()
 var title_label := Label.new()
 var part_title := Label.new()
-var part_text := Label.new()
+var part_text := SpokenLabel.new()
 var numbers := GridContainer.new()
 var walk_button := Button.new()
 var visit_block := VisitBlock.new()
@@ -85,6 +85,7 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	root.add_child(visit_block)
+	root.add_child(FeatureBlock.new())
 	_frame.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_frame.offset_left = -WIDTH
 	# Without this the wheel falls through the panel and zooms the camera.
@@ -164,9 +165,9 @@ func _ready() -> void:
 	_part_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_part_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_part_scroll)
-	part_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	part_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	part_text.add_theme_font_size_override("font_size", 16)
+	part_text.add_theme_font_size_override("normal_font_size", 16)
+	part_text.add_theme_color_override("default_color", COLORS["text"])
 	_part_scroll.add_child(part_text)
 	column.add_child(question_block)
 	_hint.theme_type_variation = UiBaseTheme.NOTE
@@ -317,7 +318,7 @@ func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
 		_show_entry(entry)
 		return
 	part_title.text = String(id)
-	part_text.text = ""
+	part_text.said = ""
 
 
 func _on_answer_found(event: AskEvents.AnswerFound) -> void:
@@ -330,7 +331,7 @@ func _on_entry_picked(event: AskEvents.EntryPicked) -> void:
 
 func _show_entry(entry: KnowledgeEntry) -> void:
 	part_title.text = entry.title
-	part_text.text = entry.prose()
+	part_text.said = entry.prose()
 	_part_scroll.scroll_vertical = 0
 
 
