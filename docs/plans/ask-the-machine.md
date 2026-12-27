@@ -234,8 +234,10 @@ plugin that takes ready-made pronunciations or through a small runtime of its ow
 
 - **In:** Whisper (MIT), `base.en` or `small.en` to start; `large-v3-turbo` if accents or jargon need it.
   Hold a key to talk; in the headset, hold a button. No always-on listening.
-- **Out:** Kokoro 82M, your pick by ear ([what was compared, and how it runs here](../research/text-to-speech.md)). Speech starts on the
-  first finished sentence, so the wait is one sentence, not the whole answer.
+- **Out:** Kokoro 82M, your pick by ear ([what was compared, and how it runs here](../research/text-to-speech.md)), voice Heart. Six
+  tokamak answers are recorded ahead of time (`tools/voice/render.sh`) as
+  `addons/immersive_instruction/voice/<id>.ogg` with a time for each word; no speech model runs in the game, and the
+  other answers are only highlighted, at a speaking pace.
 - **Target:** first sound within 1.5 s of letting go of the key *(assumed)*.
 - **Words it cannot know:** tokamak, ITER, divertor and the like get a hand-written pronunciation. Kokoro's own
   dictionary covers the rest: all 1,013 words of today's tokamak entries, with only two more added by hand.
