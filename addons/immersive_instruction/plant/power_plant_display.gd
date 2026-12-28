@@ -21,6 +21,8 @@ var _mode := MachineEvents.Mode.TRACE
 var _on_foot := false
 ## What the visitor's own switch says, for the modes in which it counts.
 var _switched_on := false
+## A start-up that has not opened the steam yet: nothing turns.
+var _steam_held := false
 
 
 func _init(clock: MachineClock) -> void:
@@ -34,6 +36,7 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.subscribe(MachineEvents.PlantAsked, _on_plant_asked)
 	EventBus.subscribe(MachineEvents.SourceAsked, _on_source_asked)
+	EventBus.subscribe(MachineEvents.StartUpChanged, _on_start_up_changed)
 
 
 func _exit_tree() -> void:
@@ -41,6 +44,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.unsubscribe(MachineEvents.PlantAsked, _on_plant_asked)
 	EventBus.unsubscribe(MachineEvents.SourceAsked, _on_source_asked)
+	EventBus.unsubscribe(MachineEvents.StartUpChanged, _on_start_up_changed)
 
 
 ## `radius` and `floor_height` are the whole, assembled machine's; its pipes end at `ports`. Safe on a
@@ -89,6 +93,7 @@ func _take_down() -> void:
 func _use(standing: PowerPlant) -> void:
 	plant = standing
 	outlet.position = plant.outlet_position
+	_show_steam()
 	_clock_time = _clock.time
 
 
@@ -105,18 +110,28 @@ func _process(_delta: float) -> void:
 func step() -> void:
 	var passed := fposmod(_clock.time - _clock_time, MachineClock.LOOP_SECONDS)
 	_clock_time = _clock.time
-	if passed > 0.0:
+	if passed > 0.0 and not _steam_held:
 		plant.shaft.rotate_x(TAU * SHAFT_TURNS_PER_SECOND * passed)
 		outlet.monitor.advance(passed)
 
 
 func _update() -> void:
-	is_shown = _mode == MachineEvents.Mode.TRACE or _on_foot or _switched_on
+	is_shown = _mode in [MachineEvents.Mode.TRACE, MachineEvents.Mode.START] or _on_foot or _switched_on
 	visible = is_shown
 	# Disabling also takes the click shapes out of the physics space, which hiding does not.
 	process_mode = Node.PROCESS_MODE_INHERIT if is_shown else Node.PROCESS_MODE_DISABLED
 	_clock_time = _clock.time
 	EventBus.emit(MachineEvents.PlantChanged.new(is_shown))
+
+
+func _show_steam() -> void:
+	for stream in plant.steam:
+		stream.visible = not _steam_held
+
+
+func _on_start_up_changed(event: MachineEvents.StartUpChanged) -> void:
+	_steam_held = event.active and not event.steam
+	_show_steam()
 
 
 func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:

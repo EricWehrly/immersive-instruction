@@ -28,7 +28,7 @@ var _home: Node3D
 ## 0 at the stop left, 1 at the one asked for.
 var _along := 1.0
 var _from := PowerTraceStation.new()
-var _cut_before := false
+var _front_before := 1.0
 var _yaw_before := 0.0
 var _pitch_before := 0.0
 var _on_foot := false
@@ -46,6 +46,7 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.subscribe(MachineEvents.NextStepAsked, _on_next_step_asked)
 	EventBus.subscribe(MachineEvents.StepBackAsked, _on_step_back_asked)
+	EventBus.subscribe(MachineEvents.StopAsked, _on_stop_asked)
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.subscribe(InteractivePartActivated, _on_part_activated)
 
@@ -54,6 +55,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.unsubscribe(MachineEvents.NextStepAsked, _on_next_step_asked)
 	EventBus.unsubscribe(MachineEvents.StepBackAsked, _on_step_back_asked)
+	EventBus.unsubscribe(MachineEvents.StopAsked, _on_stop_asked)
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.unsubscribe(InteractivePartActivated, _on_part_activated)
 
@@ -122,9 +124,9 @@ func _go(to: int) -> void:
 func _show_stop() -> void:
 	var stop := stops[index].id
 	var inside := QUESTIONS.has(stop)
-	var cut := inside or _cut_before
-	if cut != _disassembly.cutaway:
-		EventBus.emit(MachineEvents.CutawayAsked.new(cut))
+	var front := minf(_front_before, MachineDisassembly.CUT_FRONT) if inside else _front_before
+	if front != _disassembly.front:
+		EventBus.emit(MachineEvents.CutawayAsked.new(front))
 	_disassembly.select(stop)
 	EventBus.emit(MachineEvents.TraceStopChanged.new(index, stops.size(), stop,
 			QUESTIONS[stop] if inside else KnowledgeEntry.load_entry(stop).need,
@@ -134,7 +136,7 @@ func _show_stop() -> void:
 func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
 	var wanted := event.mode == MachineEvents.Mode.TRACE
 	if wanted and not tracing:
-		_cut_before = _disassembly.cutaway
+		_front_before = _disassembly.front
 		_yaw_before = _rig.yaw
 		_pitch_before = _rig.pitch
 		_rig.set_target(self)
@@ -142,8 +144,8 @@ func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
 		_rig.yaw = _yaw_before
 		_rig.pitch = _pitch_before
 		_rig.set_target(_home)
-		if _disassembly.cutaway != _cut_before:
-			EventBus.emit(MachineEvents.CutawayAsked.new(_cut_before))
+		if _disassembly.front != _front_before:
+			EventBus.emit(MachineEvents.CutawayAsked.new(_front_before))
 	tracing = wanted
 	if tracing:
 		_show_stop()
@@ -156,6 +158,17 @@ func _on_next_step_asked(_event: MachineEvents.NextStepAsked) -> void:
 
 func _on_step_back_asked(_event: MachineEvents.StepBackAsked) -> void:
 	_go(index - 1)
+
+
+func _on_stop_asked(event: MachineEvents.StopAsked) -> void:
+	for i in stops.size():
+		if stops[i].id != event.id:
+			continue
+		if tracing:
+			_go(i)
+		else:
+			index = i
+			EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.TRACE))
 
 
 func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:

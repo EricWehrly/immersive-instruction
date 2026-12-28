@@ -11,6 +11,7 @@ func before_each() -> void:
 	_scene = add_child_autofree(load("res://scenes/main.tscn").instantiate())
 	_hall = _scene if _scene is ExhibitHall else _scene.find_children("*", "ExhibitHall", true, false)[0]
 	await wait_process_frames(2)
+	EventBus.emit(MachineEvents.GroundedAsked.new(true))
 
 
 func after_each() -> void:
@@ -188,7 +189,7 @@ func test_the_blanket_stops_a_walker_going_outward() -> void:
 	for variant in VARIANTS:
 		await _show(variant)
 		# The whole torus, so there is no opening to walk out of.
-		EventBus.emit(MachineEvents.CutawayAsked.new(false))
+		EventBus.emit(MachineEvents.CutawayAsked.new(1.0))
 		var section := TokamakSection.new(TokamakSpec.for_variant(variant))
 		await _walk_to(MachineEvents.Place.CHAMBER)
 		await wait_physics_frames(5)
@@ -203,7 +204,7 @@ func test_the_blanket_stops_a_walker_going_outward() -> void:
 		assert_gt(walker.global_position.y, at.y - 0.6, "%s does not fall" % variant)
 		gut.p("%s: stopped at R %.2f of %.2f" % [variant, _radius(), furthest])
 		_hall.visit.end()
-		EventBus.emit(MachineEvents.CutawayAsked.new(true))
+		EventBus.emit(MachineEvents.CutawayAsked.new(MachineDisassembly.CUT_FRONT))
 
 
 ## False for a machine part the cutaway hides. The floor, decks and rails are always drawn.
@@ -214,7 +215,8 @@ func _is_seen(body: CollisionObject3D) -> bool:
 		for mesh in part.mesh_instances():
 			if _hall.visit._shapes.get(mesh.mesh) == shape:
 				of_a_part = true
-				if mesh.visible and mesh.global_transform.is_equal_approx(body.global_transform):
+				if mesh.visible and not (mesh.get_parent() as MachinePart).is_cut_away(mesh) \
+						and mesh.global_transform.is_equal_approx(body.global_transform):
 					return true
 	return not of_a_part
 
@@ -293,3 +295,24 @@ func test_keys_pick_the_place_and_leave() -> void:
 		if press == KEY_3:
 			assert_eq(_hall.visit.place, MachineEvents.Place.CHAMBER)
 	assert_false(_hall.visit.on_foot)
+
+
+func test_a_visitor_flies_through_things_until_put_on_the_ground() -> void:
+	EventBus.emit(MachineEvents.GroundedAsked.new(false))
+	await _walk_to(MachineEvents.Place.HALL)
+	var walker := _hall.visit.walker
+	walker.set_physics_process(false)
+	var from := walker.global_position
+	walker.face(Vector3(-from.x, 0.0, -from.z).normalized())
+	# In to past the axis, through whatever stands there.
+	for i in 1200:
+		walker.fly(Vector3(0, 0, -1), true, 1.0 / 60.0)
+		if from.dot(walker.global_position) < 0.0:
+			break
+	assert_lt(from.dot(walker.global_position), 0.0, "nothing stops it")
+	for i in 60:
+		walker.fly(Vector3(0, 1, 0), false, 1.0 / 60.0)
+	assert_gt(walker.global_position.y, from.y + 1.0, "rises")
+	for i in 600:
+		walker.fly(Vector3(0, -1, 0), true, 1.0 / 60.0)
+	assert_almost_eq(walker.global_position.y, _hall.visit.floor_height, 0.001, "not under the floor")

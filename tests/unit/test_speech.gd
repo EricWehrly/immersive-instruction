@@ -58,6 +58,53 @@ func test_a_label_lights_only_its_own_words() -> void:
 	assert_eq(label.get_parsed_text(), "one [two] three")
 
 
+func test_the_voice_pauses_goes_on_and_goes_back() -> void:
+	var narrator := Narrator.new()
+	add_child_autofree(narrator)
+	narrator.set_process(false)
+	EventBus.subscribe(AskEvents.WordSpoken, _record)
+	var entry := KnowledgeEntry.load_entry(&"tokamak.magnets.solenoid")
+	var prose := entry.prose()
+	var words := Narrator.paced(prose)
+	EventBus.emit(AskEvents.EntryPicked.new(entry))
+	for i in 30:
+		narrator.step(0.1)
+	var said := _events.size()
+	EventBus.emit(AskEvents.SpeechToggleAsked.new(prose, 0))
+	for i in 100:
+		narrator.step(0.1)
+	assert_eq(_events.size(), said, "quiet while paused")
+	EventBus.emit(AskEvents.SpeechToggleAsked.new("", 0))
+	for i in 30:
+		narrator.step(0.1)
+	assert_gt(_events.size(), said, "goes on")
+	EventBus.emit(AskEvents.SpeechSeekAsked.new(prose, words[1][2], false))
+	assert_eq(_events[-1].from, words[1][2], "goes back")
+	for i in 4000:
+		narrator.step(0.1)
+	assert_eq(_events[-1].to, 0)
+	EventBus.emit(AskEvents.SpeechSeekAsked.new(prose, words[2][2], true))
+	said = _events.size()
+	narrator.step(5.0)
+	assert_eq(_events.size(), said, "held where it was dragged to")
+	assert_eq(_events[-1].from, words[2][2], "after it had finished")
+	EventBus.unsubscribe(AskEvents.WordSpoken, _record)
+
+
+func test_a_click_finds_the_word_under_it() -> void:
+	var label := SpokenLabel.new()
+	add_child_autofree(label)
+	label.size = Vector2(400, 200)
+	label.prefix = "You: "
+	label.said = "alpha beta gamma"
+	await wait_process_frames(2)
+	var font := label.get_theme_font("normal_font")
+	var size := label.get_theme_font_size("normal_font_size")
+	var x := font.get_string_size("You: alpha be", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	assert_between(label.character_at(Vector2(x, 2.0)), 6, 9)
+	assert_eq(label.character_at(Vector2(0.0, 2.0)), 0)
+
+
 func test_this_means_the_part_pointed_at() -> void:
 	var desk := QuestionDesk.new()
 	add_child_autofree(desk)
@@ -76,7 +123,7 @@ func test_a_spoken_part_glows_instead_of_the_selected_one() -> void:
 	var parts: Array[MachinePart] = []
 	for child in machine.get_children():
 		parts.append(child)
-	disassembly.set_machine(parts, false)
+	disassembly.set_machine(parts, 1.0)
 	disassembly.select(parts[0].id)
 	EventBus.emit(MachineEvents.PartSpokenOf.new(parts[1].id))
 	assert_false(_glows(parts[0]))

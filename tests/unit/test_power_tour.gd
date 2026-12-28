@@ -54,8 +54,8 @@ func test_the_exhibit_opens_at_the_socket() -> void:
 	assert_string_contains(_block().progress_label.text, "Stop 1 of 7")
 	assert_eq(_block().question_label.text, KnowledgeEntry.load_entry(STOPS[0]).need)
 	assert_eq(_hall.panel.part_title.text, KnowledgeEntry.load_entry(STOPS[0]).title)
-	for control: Control in [_hall.panel.spread_slider, _hall.panel.numbers, _hall.panel.cutaway_check,
-			_hall.panel.step_button]:
+	for control: Control in [_hall.panel.spread_slider, _hall.panel.numbers, _hall.panel.cutaway_slider,
+			_hall.panel.carousel]:
 		assert_false(control.is_visible_in_tree(), control.name)
 
 
@@ -190,7 +190,7 @@ func test_leaving_the_trace_gives_back_the_view_of_the_machine() -> void:
 	var rig := _hall.viewer.camera_rig
 	rig.yaw = 1.1
 	rig.pitch = 0.5
-	EventBus.emit(MachineEvents.CutawayAsked.new(true))
+	EventBus.emit(MachineEvents.CutawayAsked.new(MachineDisassembly.CUT_FRONT))
 	await wait_process_frames(90)
 	var distance := rig.follow_distance
 	var height := rig.orbit_height
@@ -229,7 +229,7 @@ func test_the_machine_stands_alone_unless_the_plant_is_switched_on() -> void:
 
 func test_a_whole_machine_opens_for_the_inside_stops_only() -> void:
 	_mode(MODE.TAKE_APART)
-	EventBus.emit(MachineEvents.CutawayAsked.new(false))
+	EventBus.emit(MachineEvents.CutawayAsked.new(1.0))
 	_mode(MODE.TRACE)
 	for i in STOPS.size():
 		assert_eq(_hall.disassembly.cutaway, i >= 5, STOPS[i])

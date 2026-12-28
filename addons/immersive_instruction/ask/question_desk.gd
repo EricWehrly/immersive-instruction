@@ -96,8 +96,9 @@ func _on_question_asked(event: AskEvents.QuestionAsked) -> void:
 		EventBus.emit(AskEvents.GapFound.new(question))
 		return
 	var sure: bool = found["sureness"] >= SURE
-	_entry = entries[0].id
 	EventBus.emit(AskEvents.AnswerFound.new(question, entries.slice(0, 1) if sure else entries, sure))
+	# After, since showing it selects other things on the way.
+	_entry = entries[0].id
 
 
 func _on_exhibit_shown(event: MachineEvents.ExhibitShown) -> void:

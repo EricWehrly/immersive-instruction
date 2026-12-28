@@ -82,7 +82,7 @@ func _begin(second: Node3D) -> void:
 	swap = DesignSwap.new()
 	_into.add_child(swap)
 	swap.make(_machine, second, _steps)
-	swap.set_cutaway(_disassembly.cutaway)
+	swap.set_cutaway(_disassembly.front)
 	swap.set_step(_done)
 	_report()
 
@@ -142,4 +142,4 @@ func _on_step_back_asked(_event: MachineEvents.StepBackAsked) -> void:
 
 func _on_disassembly_changed(event: MachineEvents.DisassemblyChanged) -> void:
 	if swap != null:
-		swap.set_cutaway(event.cutaway)
+		swap.set_cutaway(event.front)

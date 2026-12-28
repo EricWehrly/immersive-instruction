@@ -2,7 +2,7 @@ class_name QuestionBlock
 extends VBoxContainer
 ## The box a visitor types a question in, what was asked (typed or heard), what the guide says when it has no
 ## answer, and the closest entries to pick from when it is not sure. The entry itself is shown by whoever holds
-## this. Only raises AskEvents.
+## this. Also the button and the key that pause the voice. Only raises AskEvents.
 
 const LONGEST_QUESTION := 200
 const LOOKING := "Looking it up..."
@@ -11,11 +11,14 @@ const GAP := "I don't know that one. I've written your question down, so that th
 const FAILED := "The guide can't answer just now."
 const LISTENING := "Listening... let go of V when you're done."
 const HEARING := "Working out what you said..."
+const SPEECH_LABELS := {AskEvents.Speech.SPEAKING: "Pause voice  (P)", AskEvents.Speech.PAUSED: "Resume voice  (P)",
+		AskEvents.Speech.DONE: "Say it again  (P)"}
 
 var edit := LineEdit.new()
 var asked_label := SpokenLabel.new()
 var note_label := Label.new()
 var closest_buttons := HFlowContainer.new()
+var speech_button := Button.new()
 
 
 func _enter_tree() -> void:
@@ -26,6 +29,7 @@ func _enter_tree() -> void:
 	EventBus.subscribe(AskEvents.QuestionAsked, _on_question_asked)
 	EventBus.subscribe(AskEvents.Listening, _on_listening)
 	EventBus.subscribe(AskEvents.NothingHeard, _on_nothing_heard)
+	EventBus.subscribe(AskEvents.SpeechChanged, _on_speech_changed)
 
 
 func _exit_tree() -> void:
@@ -36,6 +40,7 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(AskEvents.QuestionAsked, _on_question_asked)
 	EventBus.unsubscribe(AskEvents.Listening, _on_listening)
 	EventBus.unsubscribe(AskEvents.NothingHeard, _on_nothing_heard)
+	EventBus.unsubscribe(AskEvents.SpeechChanged, _on_speech_changed)
 
 
 func _ready() -> void:
@@ -52,6 +57,11 @@ func _ready() -> void:
 	note_label.add_theme_font_size_override("font_size", 16)
 	add_child(note_label)
 	add_child(closest_buttons)
+	speech_button.focus_mode = Control.FOCUS_NONE
+	speech_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	speech_button.visible = false
+	speech_button.pressed.connect(_ask_speech_toggle)
+	add_child(speech_button)
 	_say("")
 
 
@@ -59,6 +69,25 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and edit.has_focus():
 		edit.release_focus()
+
+
+# There is one of these per view; only the one on screen answers the key.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key.physical_keycode != KEY_P or not key.pressed or key.echo or not speech_button.is_visible_in_tree() \
+			or FreeFlyCamera.is_typing(get_viewport()):
+		return
+	get_viewport().set_input_as_handled()
+	_ask_speech_toggle()
+
+
+func _ask_speech_toggle() -> void:
+	EventBus.emit(AskEvents.SpeechToggleAsked.new("", 0))
+
+
+func _on_speech_changed(event: AskEvents.SpeechChanged) -> void:
+	speech_button.visible = SPEECH_LABELS.has(event.state)
+	speech_button.text = SPEECH_LABELS.get(event.state, "")
 
 
 func _ask(question: String) -> void:

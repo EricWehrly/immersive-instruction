@@ -15,6 +15,8 @@ var passes_through: Array[StringName] = []
 var present := true
 
 var _ghost := 0.0
+## How solid the cut-away meshes are drawn, 0 (gone) to 1 (whole).
+var _front := 1.0
 var _cut_meshes: Array[MeshInstance3D] = []
 var _cut_shapes: Array[CollisionShape3D] = []
 var _hulls: Array[PackedVector3Array] = []
@@ -123,10 +125,9 @@ func set_ghost(amount: float) -> void:
 	if amount == _ghost:
 		return
 	_ghost = amount
-	for mesh in mesh_instances():
-		mesh.transparency = amount * GHOST_CLEAR
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if amount > 0.5 \
-				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_update_look()
+	for piece in pieces():
+		piece.set_ghost(amount)
 	_update_collision()
 
 
@@ -142,13 +143,39 @@ func _update_collision() -> void:
 		piece.collision_layer = collision_layer
 
 
-func set_cutaway(on: bool) -> void:
-	for mesh in _cut_meshes:
-		mesh.visible = not on
+## How solid what a cutaway view leaves out is drawn, 0 to 1. Below 1 it can be neither clicked nor walked
+## into.
+func set_cutaway(front: float) -> void:
+	_front = front
+	_update_look()
 	for shape in _cut_shapes:
-		shape.disabled = on
+		shape.disabled = front < 1.0
 	for piece in pieces():
-		piece.set_cutaway(on)
+		piece.set_cutaway(front)
+
+
+## Whether a cutaway view leaves out `mesh`, one of this node's own.
+func cuts(mesh: MeshInstance3D) -> bool:
+	return mesh in _cut_meshes
+
+
+## Whether `mesh`, one of this node's own, is cut away at the moment.
+func is_cut_away(mesh: MeshInstance3D) -> bool:
+	return _front < 1.0 and cuts(mesh)
+
+
+# Its own meshes only: each piece does its own.
+func _update_look() -> void:
+	for child in get_children():
+		var mesh := child as MeshInstance3D
+		if mesh == null:
+			continue
+		var cut := mesh in _cut_meshes
+		var solid := (1.0 - _ghost * GHOST_CLEAR) * (_front if cut else 1.0)
+		mesh.transparency = 1.0 - solid
+		mesh.visible = solid > 0.0
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _ghost > 0.5 or is_cut_away(mesh) \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func set_highlight(overlay: Material) -> void:

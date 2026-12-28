@@ -39,7 +39,7 @@ func _present() -> Array[StringName]:
 
 func _next(times: int = 1) -> void:
 	for i in times:
-		_hall.panel.step_button.pressed.emit()
+		_hall.panel.carousel.choose(_hall.assembly.step)
 	_settle()
 
 
@@ -61,14 +61,18 @@ func test_building_starts_with_the_plasma_and_the_first_coils_waiting() -> void:
 	assert_eq(_hall.panel.progress_label.text, "1 of 8 parts in")
 	assert_string_contains(_hall.panel.need_label.text, KnowledgeEntry.load_entry(TOROIDAL).need)
 	assert_string_contains(_hall.panel.need_label.text, KnowledgeEntry.load_entry(&"tokamak.plasma").need)
-	assert_true(_hall.panel.back_button.disabled)
+	assert_eq(_hall.panel.carousel.front, 0)
+	assert_eq(_hall.panel.carousel.cards.size(), 8)
 	assert_false(_hall.panel.spread_slider.visible)
 
 
 func _clear() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for part in _hall.disassembly.parts():
-		if part.present and part.mesh_instances()[0].transparency > 0.01:
+		# What a cutaway leaves out is faint by design; this is about the rest.
+		var meshes := part.mesh_instances().filter(func(mesh: MeshInstance3D) -> bool:
+				return not (mesh.get_parent() as MachinePart).cuts(mesh))
+		if part.present and meshes[0].transparency > 0.01:
 			out.append(part.id)
 	return out
 
@@ -77,7 +81,7 @@ func test_what_is_in_is_seen_whole_except_as_the_next_part_goes_through_it() -> 
 	var went_through: Array[StringName] = []
 	for step in range(1, TokamakBuilder.BUILD_ORDER.size()):
 		assert_eq(_clear(), [] as Array[StringName], "waiting for %s" % TokamakBuilder.BUILD_ORDER[step])
-		_hall.panel.step_button.pressed.emit()
+		_hall.panel.carousel.choose(step)
 		for i in 2000:
 			_hall.disassembly.step(1.0 / 60.0)
 			for id in _clear():
@@ -94,7 +98,7 @@ func test_what_is_in_is_seen_whole_except_as_the_next_part_goes_through_it() -> 
 
 
 func test_parts_go_in_in_the_story_order_and_stop_at_the_ends() -> void:
-	_hall.panel.back_button.pressed.emit()
+	_hall.panel.carousel.choose(_hall.assembly.step - 2)
 	assert_eq(_hall.assembly.step, 1)
 	for step in range(1, TokamakBuilder.BUILD_ORDER.size()):
 		var id := TokamakBuilder.BUILD_ORDER[step]
@@ -111,9 +115,37 @@ func test_parts_go_in_in_the_story_order_and_stop_at_the_ends() -> void:
 	assert_false(_hall.assembly.building, "the last button takes it apart")
 
 
+func _mouse(at: Vector2, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = at
+	_hall.panel.carousel._gui_input(event)
+
+
+func test_dragging_the_cards_builds_and_highlights_and_a_click_goes_to_that_card() -> void:
+	var carousel := _hall.panel.carousel
+	await wait_process_frames(2)
+	var middle := carousel.size / 2.0
+	_mouse(middle, true)
+	var motion := InputEventMouseMotion.new()
+	motion.position = middle + Vector2(-2.0 * PartCarousel.DRAG_PER_CARD, 0.0)
+	carousel._gui_input(motion)
+	_settle()
+	assert_eq(_hall.assembly.step, 3)
+	assert_eq(_hall.disassembly.selected, TokamakBuilder.BUILD_ORDER[2])
+	_mouse(motion.position, false)
+	assert_eq(_hall.assembly.step, 3, "letting go of a drag is not a click")
+	await wait_seconds(PartCarousel.TURN_SECONDS + 0.1)
+	var before := carousel.cards[1]
+	_mouse(before.get_transform() * (before.size / 2.0) - Vector2(before.size.x * 0.3, 0.0), true)
+	_mouse(before.get_transform() * (before.size / 2.0) - Vector2(before.size.x * 0.3, 0.0), false)
+	assert_eq(_hall.assembly.step, 2)
+
+
 func test_back_takes_the_last_part_out_to_wait_again() -> void:
 	_next(2)
-	_hall.panel.back_button.pressed.emit()
+	_hall.panel.carousel.choose(_hall.assembly.step - 2)
 	_settle()
 	assert_eq(_hall.assembly.step, 2)
 	assert_eq(_hall.assembly.waiting(), SOLENOID)
@@ -198,7 +230,7 @@ func test_the_waiting_part_can_be_clicked_from_the_opening_view_at_every_step() 
 	for variant: StringName in TokamakSpec.VARIANTS:
 		await _design(variant)
 		while _hall.assembly.step > 1:
-			_hall.panel.back_button.pressed.emit()
+			_hall.panel.carousel.choose(_hall.assembly.step - 2)
 		_settle()
 		while _hall.assembly.waiting() != &"":
 			var id := _hall.assembly.waiting()

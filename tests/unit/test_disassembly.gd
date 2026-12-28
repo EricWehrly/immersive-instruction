@@ -12,7 +12,7 @@ func _build(variant: StringName) -> void:
 	var parts: Array[MachinePart] = []
 	for child in _machine.get_children():
 		parts.append(child)
-	_disassembly.set_machine(parts, false)
+	_disassembly.set_machine(parts, 1.0)
 
 
 func _settle(step: float = 1.0 / 60.0) -> void:

@@ -6,14 +6,18 @@ var run_button := Button.new()
 var caption_label := Label.new()
 
 var _running := true
+## A start-up draws everything at once, too many captions for the panel; its switches say what they did.
+var _starting := false
 
 
 func _enter_tree() -> void:
+	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.subscribe(MachineEvents.RunChanged, _on_run_changed)
 	EventBus.subscribe(MachineEvents.WorkingsChanged, _on_workings_changed)
 
 
 func _exit_tree() -> void:
+	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.unsubscribe(MachineEvents.RunChanged, _on_run_changed)
 	EventBus.unsubscribe(MachineEvents.WorkingsChanged, _on_workings_changed)
 
@@ -52,4 +56,13 @@ func _on_workings_changed(event: MachineEvents.WorkingsChanged) -> void:
 	for caption in event.captions:
 		lines.append("Drawing: " + caption)
 	caption_label.text = "\n".join(lines)
-	caption_label.visible = not lines.is_empty()
+	_show_captions()
+
+
+func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
+	_starting = event.mode == MachineEvents.Mode.START
+	_show_captions()
+
+
+func _show_captions() -> void:
+	caption_label.visible = not _starting and caption_label.text != ""

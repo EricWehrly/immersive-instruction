@@ -167,6 +167,12 @@ func _build_steam() -> void:
 				Vector3(LOOP_X[loop], _floor, _generators_z))
 	var cut_at := Vector3(LOOP_X[0], _floor, _generators_z)
 	SolidShapes.place(node, "tubes", _tube_bundle(height), _finishes.moving, cut_at)
+	# Boils off the tubes and leaves by the nozzle at the top.
+	var boiled := SteamPuffs.make(260, height - 7.6, Vector2(0.0, narrow - 0.5), Vector2(0.0, 0.6),
+			Vector2(0.18, 0.5), 2.2)
+	boiled.position = cut_at + Vector3(0.0, 7.2, 0.0)
+	node.add_child(boiled)
+	_plant.steam.append(boiled)
 
 	var radius := _spec.num("steam_pipe_radius")
 	var line := SolidShapes.rounded_path(PackedVector3Array([
@@ -257,6 +263,12 @@ func _build_turbine() -> void:
 	wheels.multimesh = blades
 	wheels.material_override = _finishes.moving
 	_plant.shaft.add_child(wheels)
+	# Through the blades, spreading as it gives up its pressure.
+	var passing := SteamPuffs.make(520, length - 1.0, Vector2(0.6, 1.4), Vector2(1.3, 2.6), Vector2(0.25, 0.7),
+			9.0, 1.5)
+	passing.transform = Transform3D(lying, Vector3(TURBINE_FROM_X + 0.5, axis, _shaft_z))
+	node.add_child(passing)
+	_plant.steam.append(passing)
 
 
 func _build_generator() -> void:

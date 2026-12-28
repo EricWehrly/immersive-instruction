@@ -13,7 +13,9 @@ const FALLEN := 5.0
 
 var on_foot := false
 var place := MachineEvents.Place.HALL
-var walker: FirstPersonWalker
+var walker: VisitWalker
+## Walking rather than flying. Kept between visits.
+var grounded := false
 var floor_height := 0.0
 ## What the last start spent making things solid.
 var solids_msec := 0.0
@@ -42,11 +44,13 @@ func _init(disassembly: MachineDisassembly, plant: PowerPlantDisplay) -> void:
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.VisitAsked, _on_visit_asked)
 	EventBus.subscribe(MachineEvents.VisitEndAsked, _on_visit_end_asked)
+	EventBus.subscribe(MachineEvents.GroundedAsked, _on_grounded_asked)
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.VisitAsked, _on_visit_asked)
 	EventBus.unsubscribe(MachineEvents.VisitEndAsked, _on_visit_end_asked)
+	EventBus.unsubscribe(MachineEvents.GroundedAsked, _on_grounded_asked)
 
 
 func _ready() -> void:
@@ -78,7 +82,9 @@ func start(wanted: MachineEvents.Place) -> void:
 		_plan = TokamakWalkPlan.make(_spec, floor_height, _radius, _disassembly.cutaway)
 		_build_solids()
 		solids_msec = (Time.get_ticks_usec() - began) / 1000.0
-		walker = FirstPersonWalker.new()
+		walker = VisitWalker.new()
+		walker.grounded = grounded
+		walker.lowest = floor_height
 		walker.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 		walker.collision_mask = SOLID_LAYER
 		walker.position = _plan.places[wanted]["feet"]
@@ -125,6 +131,13 @@ func _physics_process(_delta: float) -> void:
 		_go_to(place)
 
 
+func _on_grounded_asked(event: MachineEvents.GroundedAsked) -> void:
+	grounded = event.on
+	if walker != null:
+		walker.grounded = grounded
+		walker.velocity = Vector3.ZERO
+
+
 func _go_to(wanted: MachineEvents.Place) -> void:
 	place = wanted
 	walker.global_position = _plan.places[place]["feet"]
@@ -153,8 +166,8 @@ func _build_solids() -> void:
 		if part.id == PLASMA:
 			continue
 		for mesh in part.mesh_instances():
-			# The cutaway hides meshes; what is hidden does not block.
-			if not mesh.visible:
+			# What is cut away or hidden does not block.
+			if not mesh.visible or (mesh.get_parent() as MachinePart).is_cut_away(mesh):
 				continue
 			if not _shapes.has(mesh.mesh):
 				_shapes[mesh.mesh] = mesh.mesh.create_trimesh_shape()

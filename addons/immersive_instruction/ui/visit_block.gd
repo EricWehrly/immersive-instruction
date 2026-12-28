@@ -8,10 +8,14 @@ const PLACE_LABELS := {MachineEvents.Place.HALL: "1 Hall", MachineEvents.Place.M
 		MachineEvents.Place.CHAMBER: "3 Chamber"}
 const PLACE_KEYS := {KEY_1: MachineEvents.Place.HALL, KEY_2: MachineEvents.Place.MAGNETS,
 		KEY_3: MachineEvents.Place.CHAMBER}
-const KEYS_LINE := "WASD walk   Shift run   Ctrl crouch   click: what is that   hold V: ask   Space pause   Esc frees the mouse   Backspace leave"
+const FLY_KEYS := "WASD fly   E up   Q down   Shift faster"
+const WALK_KEYS := "WASD walk   Shift run   Ctrl crouch"
+const OTHER_KEYS := "   click: what is that   hold V: ask   Space pause   P pause voice   G ground   Esc frees the mouse   Backspace leave"
 
 var place_buttons: Dictionary = {}
 var leave_button := Button.new()
+var grounded_check := CheckButton.new()
+var keys_label := Label.new()
 var part_title := Label.new()
 var part_text := SpokenLabel.new()
 var question_block := QuestionBlock.new()
@@ -19,6 +23,7 @@ var question_block := QuestionBlock.new()
 
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
+	EventBus.subscribe(MachineEvents.GroundedAsked, _on_grounded_asked)
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.subscribe(AskEvents.AnswerFound, _on_answer_found)
 	EventBus.subscribe(AskEvents.EntryPicked, _on_entry_picked)
@@ -26,6 +31,7 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
+	EventBus.unsubscribe(MachineEvents.GroundedAsked, _on_grounded_asked)
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
 	EventBus.unsubscribe(AskEvents.AnswerFound, _on_answer_found)
 	EventBus.unsubscribe(AskEvents.EntryPicked, _on_entry_picked)
@@ -77,12 +83,15 @@ func _ready() -> void:
 	leave_button.focus_mode = Control.FOCUS_NONE
 	leave_button.pressed.connect(_ask_leave)
 	column.add_child(leave_button)
-	var keys := Label.new()
-	keys.text = KEYS_LINE
-	keys.theme_type_variation = UiBaseTheme.NOTE
-	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	keys.add_theme_font_size_override("font_size", 13)
-	column.add_child(keys)
+	grounded_check.text = "Feet on the ground"
+	grounded_check.focus_mode = Control.FOCUS_NONE
+	grounded_check.toggled.connect(_ask_grounded)
+	column.add_child(grounded_check)
+	keys_label.text = FLY_KEYS + OTHER_KEYS
+	keys_label.theme_type_variation = UiBaseTheme.NOTE
+	keys_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	keys_label.add_theme_font_size_override("font_size", 13)
+	column.add_child(keys_label)
 	# Nothing to type in: the keys are for walking.
 	question_block.edit.visible = false
 	column.add_child(question_block)
@@ -102,10 +111,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_ask_place(PLACE_KEYS[key.physical_keycode])
 	elif key.physical_keycode == KEY_BACKSPACE:
 		_ask_leave()
+	elif key.physical_keycode == KEY_G:
+		_ask_grounded(not grounded_check.button_pressed)
 
 
 func _ask_place(place: MachineEvents.Place) -> void:
 	EventBus.emit(MachineEvents.VisitAsked.new(place))
+
+
+func _ask_grounded(on: bool) -> void:
+	EventBus.emit(MachineEvents.GroundedAsked.new(on))
+
+
+func _on_grounded_asked(event: MachineEvents.GroundedAsked) -> void:
+	grounded_check.set_pressed_no_signal(event.on)
+	keys_label.text = (WALK_KEYS if event.on else FLY_KEYS) + OTHER_KEYS
 
 
 func _ask_leave() -> void:

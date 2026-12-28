@@ -113,6 +113,16 @@ func test_every_entry_names_itself_its_questions_and_its_sources() -> void:
 				assert_true(ids.has(StringName(id)), "%s: no entry %s" % [test["ask"], id])
 
 
+func test_naming_a_part_and_nothing_more_is_sure_of_it() -> void:
+	var matcher := EntryMatcher.new(KnowledgeEntry.load_all(), null)
+	for question: String in ["What is the solenoid?", "show me the central solenoid", "Solenoid",
+			"What does the solenoid do?"]:
+		var found := matcher._named_by(question)
+		assert_eq(matcher._entries[found].id if found >= 0 else &"", &"tokamak.magnets.solenoid", question)
+	assert_eq(matcher._named_by("How heavy is the solenoid?"), -1)
+	assert_eq(matcher._named_by("What is the football score?"), -1)
+
+
 func test_shared_words_count_for_the_entry_that_has_them() -> void:
 	var search := KnowledgeSearch.new([_entry("Magnets", "They hold it."), _entry("Water", "It cools.")] as Array[KnowledgeEntry])
 	var scores := search.scores("Why so many magnets?")
@@ -182,11 +192,11 @@ func test_a_less_sure_one_is_the_closest_few() -> void:
 
 
 func test_a_gap_is_logged_with_what_was_on_show() -> void:
-	await _ask_with(QuestionDesk.CLOSE - 0.01, "  Central solenoid ")
+	await _ask_with(QuestionDesk.CLOSE - 0.01, "  Central solenoid stack ")
 	assert_eq(_heard.size(), 1)
 	assert_is(_heard[0], AskEvents.GapFound)
 	var row: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LOG))
-	assert_eq(row["question"], "Central solenoid")
+	assert_eq(row["question"], "Central solenoid stack")
 	assert_almost_eq(row["sureness"], QuestionDesk.CLOSE - 0.01, 0.001)
 	assert_eq(row["design"], "sparc")
 	assert_eq(row["entry"], "tokamak.divertor")

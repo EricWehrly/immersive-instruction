@@ -5,6 +5,8 @@ extends Node3D
 
 ## Turbine and generator rotors, on one axis: turn it with `shaft.rotate_x`.
 var shaft: Node3D
+## The streams of steam, where the plant is cut open.
+var steam: Array[SteamPuffs] = []
 ## `cable`, `steam`, `coolant_out` and `coolant_back`, each a line of points in the direction energy
 ## moves (`coolant_back` is the water returning).
 var flow_paths: Dictionary[StringName, PackedVector3Array] = {}

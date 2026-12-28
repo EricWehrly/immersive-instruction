@@ -16,6 +16,7 @@ Design: [gdd.md](gdd.md). Choices: [decisions.md](decisions.md).
    power plant around the machine, other energy sources on the same monitor, one design turned into another
 4. [`knowledge-base` and `ask-typed`](plans/ask-the-machine.md) (ask-the-machine): side by side, in progress. The
    questions a model gets wrong show which entries are missing, and new entries show what a model can do
+   - [Starting it up](plans/start-up.md) (take-apart): the visitor flips the switches, from pumping down to steam
 5. `lhc-dipole` (take-apart)
 6. `headset` (take-apart). `ask-spoken` is done at the desk; `answer-spoken` (Kokoro) has a few recordings
 

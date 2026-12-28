@@ -222,9 +222,9 @@ func test_what_is_cut_away_takes_its_drawing_with_it() -> void:
 		var drawings := _working(id).drawings()
 		var hidden := drawings.filter(func(drawing: Node3D) -> bool: return not drawing.visible)
 		assert_eq(hidden.size(), 1, String(id))
-		EventBus.emit(MachineEvents.CutawayAsked.new(false))
+		EventBus.emit(MachineEvents.CutawayAsked.new(1.0))
 		assert_true(drawings.all(func(drawing: Node3D) -> bool: return drawing.visible), String(id))
-		EventBus.emit(MachineEvents.CutawayAsked.new(true))
+		EventBus.emit(MachineEvents.CutawayAsked.new(MachineDisassembly.CUT_FRONT))
 
 
 func test_the_button_and_the_space_bar_pause_and_run() -> void:

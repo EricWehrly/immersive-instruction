@@ -7,6 +7,7 @@ const QUESTIONS := {
 	"closest": "What does the tall coil right in the middle of the doughnut actually do?",
 	"long": "How is SPARC different from ITER?",
 	"gap": "Who won the football last night?",
+	"solenoid": "What is the solenoid?",
 }
 
 var _started := -1
@@ -60,6 +61,17 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 		for i in int(shot.get_slice("_", 2)) - 1:
 			EventBus.emit(MachineEvents.NextStepAsked.new())
 		return
+	# <design>_startup_<switches on>
+	if state == "startup":
+		EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.START))
+		for i in int(shot.get_slice("_", 2)):
+			EventBus.emit(MachineEvents.SwitchAsked.new(i))
+		return
+	# <design>_present_<part id without "tokamak.">: what asking about a part shows.
+	if state == "present":
+		EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.TAKE_APART))
+		EventBus.emit(MachineEvents.PresentAsked.new(StringName("tokamak." + shot.get_slice("_", 2))))
+		return
 	# <design>_into-<design>_<steps done>
 	if state.begins_with("into-"):
 		EventBus.emit(MachineEvents.ModeAsked.new(MachineEvents.Mode.CHANGE))
@@ -83,7 +95,7 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	if state.begins_with("run-"):
 		_show_working(hall, StringName("tokamak." + state.trim_prefix("run-")))
 		if shot.ends_with("_whole"):
-			EventBus.emit(MachineEvents.CutawayAsked.new(false))
+			EventBus.emit(MachineEvents.CutawayAsked.new(1.0))
 	match state:
 		"apart":
 			EventBus.emit(MachineEvents.SpreadAsked.new(1.0))

@@ -36,6 +36,9 @@ of numbers; two texts that mean much the same get much the same numbers (a liken
 How sure it is, is the rank of the entry that comes first. The two cut-offs are `SURE` and `CLOSE` in
 `ask/question_desk.gd`; adding many `asks` moves the ranks, so measure them again then.
 
+A request for a thing by its title or one of its `called` names and nothing finer ("what is the solenoid?",
+"show me the blanket") ranks 1: a bare name scores too low to be sure by likeness alone.
+
 The entries' numbers are made at the first question and kept in `user://sentence_vectors.bin`, so after that only
 new or reworded sentences go to the model. The first question ever takes about 4.5 s, the first after a start
 under half a second, and the rest about 70 ms.

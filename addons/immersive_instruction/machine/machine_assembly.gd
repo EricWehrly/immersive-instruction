@@ -22,6 +22,7 @@ func _init(disassembly: MachineDisassembly) -> void:
 
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.ModeAsked, _on_mode_asked)
+	EventBus.subscribe(MachineEvents.StepAsked, _on_step_asked)
 	EventBus.subscribe(MachineEvents.NextStepAsked, _on_next_step_asked)
 	EventBus.subscribe(MachineEvents.StepBackAsked, _on_step_back_asked)
 	EventBus.subscribe(InteractivePartActivated, _on_part_activated)
@@ -30,6 +31,7 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.ModeAsked, _on_mode_asked)
+	EventBus.unsubscribe(MachineEvents.StepAsked, _on_step_asked)
 	EventBus.unsubscribe(MachineEvents.NextStepAsked, _on_next_step_asked)
 	EventBus.unsubscribe(MachineEvents.StepBackAsked, _on_step_back_asked)
 	EventBus.unsubscribe(InteractivePartActivated, _on_part_activated)
@@ -63,7 +65,12 @@ func _apply(at_once: bool) -> void:
 		_disassembly.select(_order[step - 1])
 	# Moves what was sent somewhere at once, so that whoever hears the event reads true positions.
 	_disassembly.step(0.0)
-	EventBus.emit(MachineEvents.AssemblyChanged.new(mode, step, _order.size(), next))
+	var in_order: Array[MachinePart] = []
+	for id in _order:
+		for part in _disassembly.parts():
+			if part.id == id:
+				in_order.append(part)
+	EventBus.emit(MachineEvents.AssemblyChanged.new(mode, in_order, step, next))
 
 
 func _go(to: int) -> void:
@@ -77,6 +84,10 @@ func _on_mode_asked(event: MachineEvents.ModeAsked) -> void:
 	if event.mode != mode:
 		mode = event.mode
 		_apply(false)
+
+
+func _on_step_asked(event: MachineEvents.StepAsked) -> void:
+	_go(event.step)
 
 
 func _on_next_step_asked(_event: MachineEvents.NextStepAsked) -> void:

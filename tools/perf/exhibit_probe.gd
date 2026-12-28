@@ -31,7 +31,7 @@ func _run() -> void:
 			await _measure_arrival(str(variant), func() -> bool: return _hall.design.id == variant)
 		for state in STATES + (ITER_STATES if variant == &"iter" else [] as Array[String]):
 			EventBus.emit(MachineEvents.PutBackAsked.new())
-			EventBus.emit(MachineEvents.CutawayAsked.new(state != "assembled"))
+			EventBus.emit(MachineEvents.CutawayAsked.new(1.0 if state == "assembled" else MachineDisassembly.CUT_FRONT))
 			environment.ssr_enabled = state != "start_no_reflections"
 			_hall.workings.visible = state != "no_workings"
 			EventBus.emit(MachineEvents.PlantAsked.new(state == "plant"))
@@ -78,7 +78,7 @@ func _measure_arrival(what: String, is_there: Callable) -> void:
 # Standing in the chamber, turning on the spot.
 func _measure_on_foot() -> void:
 	EventBus.emit(MachineEvents.PutBackAsked.new())
-	EventBus.emit(MachineEvents.CutawayAsked.new(true))
+	EventBus.emit(MachineEvents.CutawayAsked.new(MachineDisassembly.CUT_FRONT))
 	EventBus.emit(MachineEvents.VisitAsked.new(MachineEvents.Place.CHAMBER))
 	print("EXHIBIT_PERF: iter solids built in %.1f ms" % _hall.visit.solids_msec)
 	await get_tree().create_timer(SETTLE_SECONDS).timeout

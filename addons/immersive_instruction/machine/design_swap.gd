@@ -110,10 +110,10 @@ func person_scale() -> float:
 	return pow(shown_scale, _share())
 
 
-func set_cutaway(on: bool) -> void:
+func set_cutaway(front: float) -> void:
 	for machine: Node3D in [_from, _to]:
 		for part: MachinePart in machine.get_children():
-			part.set_cutaway(on)
+			part.set_cutaway(front)
 
 
 func is_settled() -> bool:

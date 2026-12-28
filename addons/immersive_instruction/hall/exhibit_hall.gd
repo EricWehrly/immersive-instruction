@@ -10,6 +10,8 @@ const FIELD_OF_VIEW := 40.0
 const START_YAW := 0.45
 const START_PITCH_DEG := 22.0
 const FRAME_MARGIN := 1.05
+## Extra room round a part shown on its own, which up close would otherwise touch the window's edges.
+const PRESENT_MARGIN := 1.2
 const FRAME_RATE := 4.0
 const FLOOR_RADIUS := 600.0
 ## The floor is a thin disc and its node sits this far under its top.
@@ -53,6 +55,8 @@ var _floor_ease := MotionEase.new()
 var _reach := 0.0
 var _floor_outside := 0.0
 var _on_foot := false
+## The part the camera frames by itself, empty when it frames the machine.
+var _presented := &""
 var _yard := MachineYard.new()
 var _plant_yard := MachineYard.new()
 ## The mode the design being built arrives in, -1 for the one now.
@@ -62,17 +66,21 @@ var _arrival_mode := -1
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.VariantAsked, _on_variant_asked)
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.subscribe(MachineEvents.PartPresented, _on_part_presented)
 	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.subscribe(MachineEvents.SwapChanged, _on_swap_changed)
+	EventBus.subscribe(MachineEvents.StartUpChanged, _on_start_up_changed)
 
 
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.VariantAsked, _on_variant_asked)
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.unsubscribe(MachineEvents.PartPresented, _on_part_presented)
 	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
 	EventBus.unsubscribe(MachineEvents.SwapChanged, _on_swap_changed)
+	EventBus.unsubscribe(MachineEvents.StartUpChanged, _on_start_up_changed)
 	_yard.close()
 	_plant_yard.close()
 
@@ -94,6 +102,8 @@ func _ready() -> void:
 	add_child(disassembly)
 	assembly = MachineAssembly.new(disassembly)
 	add_child(assembly)
+	add_child(StartUp.new(disassembly))
+	add_child(AnswerGuide.new(disassembly))
 	var clock := MachineClock.new()
 	add_child(clock)
 	plant = PowerPlantDisplay.new(clock)
@@ -149,7 +159,7 @@ func _show(built: BuiltExhibit) -> void:
 	for child in machine.get_children():
 		parts.append(child)
 	EventBus.emit(MachineEvents.ExhibitShown.new(design))
-	disassembly.set_machine(parts, true)
+	disassembly.set_machine(parts, MachineDisassembly.CUT_FRONT)
 	_bounds = whole
 	_base_height = whole.position.y
 	_reach = MachinePart.reach_of(whole)
@@ -182,11 +192,15 @@ func frame(delta: float) -> void:
 	if _snap_frame or _boxes_stale or not disassembly.is_settled():
 		_boxes = swap.boxes() if swap != null else disassembly.boxes()
 		_bounds = _merged(_boxes)
+		if _presented != &"":
+			_boxes = disassembly.boxes(_presented)
 		_boxes_stale = false
 	var window := get_viewport().get_visible_rect().size
 	var aspect := maxf(window.x - ExhibitPanel.WIDTH, 1.0) / maxf(window.y, 1.0)
-	var height := _bounds.get_center().y
+	var height := _merged(_boxes).get_center().y
 	var distance := _distance_for(height, rig.pitch, aspect)
+	if _presented != &"":
+		distance *= PRESENT_MARGIN
 	if _snap_frame:
 		_fit_distance = distance
 		_fit_height = height
@@ -279,9 +293,20 @@ func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
 	_show_working(event.id)
 
 
+func _on_part_presented(event: MachineEvents.PartPresented) -> void:
+	_presented = event.id
+	_boxes_stale = true
+	_zoom = 1.0
+	# The wheel is read as a change since the last frame.
+	_set_distance = viewer.camera_rig.follow_distance
+	if _presented != &"":
+		_show_working(_presented)
+
+
 # With nothing selected, that of the part everything else is there for. Between two designs nothing runs.
 func _show_working(part_id: StringName) -> void:
-	if workings == null:
+	# While starting up, the switches say what runs.
+	if workings == null or assembly.mode == MachineEvents.Mode.START:
 		return
 	if assembly.mode == MachineEvents.Mode.CHANGE:
 		workings.show_for([])
@@ -295,6 +320,11 @@ func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
 		figure.stand_by(_reach)
 		_plant_yard.call_off()
 		plant.put_own_back()
+
+
+func _on_start_up_changed(event: MachineEvents.StartUpChanged) -> void:
+	if event.active:
+		workings.show_for(event.working)
 
 
 func _on_swap_changed(_event: MachineEvents.SwapChanged) -> void:

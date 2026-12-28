@@ -28,7 +28,7 @@ func _part(machine: Node3D, id: StringName) -> MachinePart:
 func _disassembly(machine: Node3D) -> MachineDisassembly:
 	var disassembly := MachineDisassembly.new()
 	add_child_autofree(disassembly)
-	disassembly.set_machine(_parts(machine), true)
+	disassembly.set_machine(_parts(machine), MachineDisassembly.CUT_FRONT)
 	return disassembly
 
 
@@ -204,7 +204,7 @@ func test_within_the_drawing_budget() -> void:
 	var draws := 0
 	var triangles := 0
 	for part in _parts(machine):
-		part.set_cutaway(true)
+		part.set_cutaway(0.0)
 		for instance in part.mesh_instances():
 			if instance.visible:
 				draws += 1

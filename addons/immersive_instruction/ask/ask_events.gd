@@ -2,6 +2,9 @@ class_name AskEvents
 extends RefCounted
 ## The EventBus events between whoever asks a question and the QuestionDesk.
 
+## What the voice is doing. DONE: quiet, with the last thing it said still there to hear again.
+enum Speech {NONE, SPEAKING, PAUSED, DONE}
+
 
 ## Asked for: an answer to a typed question.
 class QuestionAsked extends RefCounted:
@@ -81,6 +84,37 @@ class WordSpoken extends RefCounted:
 		text = line
 		from = start
 		to = end
+
+
+## Asked for: pause the voice, or go on. Once it is done, say it again from character `at`. `text` is what was
+## clicked, empty for whatever the voice is at.
+class SpeechToggleAsked extends RefCounted:
+	var text: String
+	var at: int
+
+	func _init(line: String, character: int) -> void:
+		text = line
+		at = character
+
+
+## Asked for: take the voice to character `at` of `text`. `held` keeps it quiet there.
+class SpeechSeekAsked extends RefCounted:
+	var text: String
+	var at: int
+	var held: bool
+
+	func _init(line: String, character: int, hold: bool) -> void:
+		text = line
+		at = character
+		held = hold
+
+
+## Happened: the voice started, paused, went on or finished.
+class SpeechChanged extends RefCounted:
+	var state: Speech
+
+	func _init(value: Speech) -> void:
+		state = value
 
 
 ## Happened: one of the things the guide needs works, or does not, and why.

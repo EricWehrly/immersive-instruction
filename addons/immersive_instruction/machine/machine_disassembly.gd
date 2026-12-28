@@ -7,10 +7,18 @@ const STAGE_LENGTH := 0.28
 const SPREAD_RATE := 5.0
 const TOGGLE_RATE := 3.5
 const SETTLED := 0.0005
+## How solid the cut-away front is drawn when the machine is first shown.
+const CUT_FRONT := 0.05
 
 var spread_asked := 0.0
-var cutaway := false
+## How solid the front of the machine is drawn, 0 (gone) to 1 (whole).
+var front := 1.0
+var cutaway: bool:
+	get:
+		return front < 1.0
 var selected: StringName = &""
+## The part shown on its own, the rest faded to outlines. Empty when all of them are shown.
+var presented: StringName = &""
 ## Whether clicking a part pulls it out or puts it back, as well as selecting it.
 var click_toggles := true
 ## Whether what a part passes through stays clear while that part rests outside, or only as it goes by.
@@ -22,6 +30,9 @@ var _spread_ease := MotionEase.new()
 var _out: Dictionary = {}
 var _out_value: Dictionary = {}
 var _out_ease: Dictionary = {}
+## How far each part has faded to make way for the presented one, 0 to 1.
+var _aside: Dictionary = {}
+var _aside_ease: Dictionary = {}
 var _highlight: Material
 ## The part being talked about, which glows in place of the selected one while it is.
 var _spoken := &""
@@ -37,6 +48,7 @@ func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.CutawayAsked, _on_cutaway_asked)
 	EventBus.subscribe(InteractivePartActivated, _on_part_activated)
 	EventBus.subscribe(MachineEvents.PartSpokenOf, _on_part_spoken_of)
+	EventBus.subscribe(MachineEvents.PresentAsked, _on_present_asked)
 
 
 func _exit_tree() -> void:
@@ -45,10 +57,11 @@ func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.CutawayAsked, _on_cutaway_asked)
 	EventBus.unsubscribe(InteractivePartActivated, _on_part_activated)
 	EventBus.unsubscribe(MachineEvents.PartSpokenOf, _on_part_spoken_of)
+	EventBus.unsubscribe(MachineEvents.PresentAsked, _on_present_asked)
 
 
 ## Takes over a freshly built, assembled machine.
-func set_machine(parts: Array[MachinePart], cut: bool) -> void:
+func set_machine(parts: Array[MachinePart], cut_front: float) -> void:
 	_parts = parts
 	spread_asked = 0.0
 	_spread = 0.0
@@ -56,15 +69,21 @@ func set_machine(parts: Array[MachinePart], cut: bool) -> void:
 	_out.clear()
 	_out_value.clear()
 	_out_ease.clear()
+	_aside.clear()
+	_aside_ease.clear()
+	presented = &""
 	for part in _parts:
+		_aside[part.id] = 0.0
+		_aside_ease[part.id] = MotionEase.new()
 		_out[part.id] = false
 		_out_value[part.id] = 0.0
 		_out_ease[part.id] = MotionEase.new()
 	selected = &""
 	_spoken = &""
 	click_toggles = true
-	_set_cutaway(cut)
-	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
+	_set_front(cut_front)
+	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, front))
+	EventBus.emit(MachineEvents.PartPresented.new(presented))
 	EventBus.emit(MachineEvents.PartChosen.new(selected))
 
 
@@ -94,7 +113,7 @@ func put_together() -> void:
 	for part in _parts:
 		_out[part.id] = false
 	select(&"")
-	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
+	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, front))
 
 
 ## Takes one part out on its own, or brings it home. `at_once` skips the travel.
@@ -115,9 +134,19 @@ func set_present(part_id: StringName, on: bool) -> void:
 
 
 func select(part_id: StringName) -> void:
+	present(&"")
 	selected = part_id
 	_glow()
 	EventBus.emit(MachineEvents.PartChosen.new(selected))
+
+
+## Shows one part on its own until something else is selected or moved; an empty id shows them all again.
+func present(part_id: StringName) -> void:
+	if presented == part_id:
+		return
+	presented = part_id
+	_glow()
+	EventBus.emit(MachineEvents.PartPresented.new(presented))
 
 
 ## How the machine is shown now, for `restore`.
@@ -164,15 +193,18 @@ func step(delta: float) -> void:
 		if (was == 0.0) != (_out_value[part.id] == 0.0) and part.can_move():
 			EventBus.emit(MachineEvents.PartMoved.new(part, was != 0.0))
 	for part in _parts:
+		var aside := 1.0 if presented != &"" and part.id != presented else 0.0
+		_aside[part.id] = _approach(_aside_ease[part.id], _aside[part.id], aside, TOGGLE_RATE, delta)
+	for part in _parts:
 		part.set_progress(progress_of(part.id))
 		part.set_ghost(_ghost_of(part.id))
 
 
-## The boxes of every part that is there.
-func boxes() -> Array[AABB]:
+## The boxes of every part that is there, or of the one named.
+func boxes(only: StringName = &"") -> Array[AABB]:
 	var out: Array[AABB] = []
 	for part in _parts:
-		if part.present:
+		if part.present and (only == &"" or part.id == only):
 			out.append_array(part.boxes())
 	return out
 
@@ -182,7 +214,7 @@ func _process(delta: float) -> void:
 
 
 func _glow() -> void:
-	var lit := _spoken if _spoken != &"" else selected
+	var lit := _spoken if _spoken != &"" else (&"" if presented != &"" else selected)
 	for part in _parts:
 		part.set_highlight(_highlight if part.id == lit else null)
 
@@ -200,7 +232,7 @@ func _snap(spread: float, out: Dictionary) -> void:
 	for part in _parts:
 		set_out(part.id, out.get(part.id, false), true)
 	step(0.0)
-	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
+	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, front))
 
 
 func _approach(ease_state: MotionEase, current: float, target: float, rate: float, delta: float) -> float:
@@ -218,7 +250,7 @@ func _ghost_of(part_id: StringName) -> float:
 		if part_id in part.passes_through:
 			var value: float = _out_value[part.id]
 			out = maxf(out, value if clear_at_rest else 1.0 - pow(2.0 * value - 1.0, 4.0))
-	return out * (1.0 - progress_of(part_id)) if out > 0.0 else 0.0
+	return maxf(out * (1.0 - progress_of(part_id)), _aside[part_id])
 
 
 # A part that goes nowhere (the plasma) takes no slice of the spread.
@@ -226,25 +258,30 @@ func _moving_parts() -> Array[MachinePart]:
 	return _parts.filter(func(part: MachinePart) -> bool: return part.can_move())
 
 
-func _set_cutaway(on: bool) -> void:
-	cutaway = on
+func _set_front(value: float) -> void:
+	front = clampf(value, 0.0, 1.0)
 	for part in _parts:
-		part.set_cutaway(on)
+		part.set_cutaway(front)
+
+
+func _on_present_asked(event: MachineEvents.PresentAsked) -> void:
+	present(event.id)
 
 
 func _on_spread_asked(event: MachineEvents.SpreadAsked) -> void:
+	present(&"")
 	spread_asked = clampf(event.spread, 0.0, 1.0)
-	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
+	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, front))
 
 
 func _on_put_back_asked(_event: MachineEvents.PutBackAsked) -> void:
-	_set_cutaway(false)
+	_set_front(1.0)
 	put_together()
 
 
 func _on_cutaway_asked(event: MachineEvents.CutawayAsked) -> void:
-	_set_cutaway(event.on)
-	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, cutaway))
+	_set_front(event.front)
+	EventBus.emit(MachineEvents.DisassemblyChanged.new(spread_asked, front))
 
 
 func _on_part_activated(event: InteractivePartActivated) -> void:

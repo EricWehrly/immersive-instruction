@@ -23,6 +23,7 @@ const MODE_LABELS := {
 	MachineEvents.Mode.BUILD: "Build",
 	MachineEvents.Mode.TAKE_APART: "Take apart",
 	MachineEvents.Mode.CHANGE: "Change",
+	MachineEvents.Mode.START: "Start up",
 }
 const LOOK_HINT := "Drag to look round, scroll to zoom."
 
@@ -30,14 +31,17 @@ var mode_buttons: Dictionary = {}
 var variant_buttons: Dictionary = {}
 var progress_label := Label.new()
 var need_label := Label.new()
+var carousel := PartCarousel.new()
 var step_button := Button.new()
-var back_button := Button.new()
+var whole_button := Button.new()
 var spread_slider := HSlider.new()
 var put_back_button := Button.new()
-var cutaway_check := CheckButton.new()
+var cutaway_label := Label.new()
+var cutaway_slider := HSlider.new()
 var plant_check := CheckButton.new()
 var trace_block := PowerTraceBlock.new()
 var change_block := DesignChangeBlock.new()
+var start_block := StartUpBlock.new()
 var title_label := Label.new()
 var part_title := Label.new()
 var part_text := SpokenLabel.new()
@@ -59,6 +63,7 @@ var _complete := false
 func _enter_tree() -> void:
 	EventBus.subscribe(MachineEvents.ExhibitShown, _on_exhibit_shown)
 	EventBus.subscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.subscribe(MachineEvents.PartPresented, _on_part_presented)
 	EventBus.subscribe(MachineEvents.DisassemblyChanged, _on_disassembly_changed)
 	EventBus.subscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.subscribe(MachineEvents.VisitChanged, _on_visit_changed)
@@ -70,6 +75,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	EventBus.unsubscribe(MachineEvents.ExhibitShown, _on_exhibit_shown)
 	EventBus.unsubscribe(MachineEvents.PartChosen, _on_part_chosen)
+	EventBus.unsubscribe(MachineEvents.PartPresented, _on_part_presented)
 	EventBus.unsubscribe(MachineEvents.DisassemblyChanged, _on_disassembly_changed)
 	EventBus.unsubscribe(MachineEvents.AssemblyChanged, _on_assembly_changed)
 	EventBus.unsubscribe(MachineEvents.VisitChanged, _on_visit_changed)
@@ -115,6 +121,7 @@ func _ready() -> void:
 
 	column.add_child(trace_block)
 	column.add_child(change_block)
+	column.add_child(start_block)
 	_build_box.add_theme_constant_override("separation", 8)
 	column.add_child(_build_box)
 	progress_label.theme_type_variation = UiBaseTheme.NOTE
@@ -123,14 +130,11 @@ func _ready() -> void:
 	need_label.add_theme_font_size_override("font_size", 20)
 	need_label.add_theme_color_override("font_color", COLORS["accent"])
 	_build_box.add_child(need_label)
+	step_button.text = "Take it apart"
 	step_button.focus_mode = Control.FOCUS_NONE
-	step_button.pressed.connect(_ask_step)
+	_build_box.add_child(carousel)
+	step_button.pressed.connect(_ask_take_apart)
 	_build_box.add_child(step_button)
-	back_button.text = "Back"
-	back_button.focus_mode = Control.FOCUS_NONE
-	back_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	back_button.pressed.connect(_ask_step_back)
-	_build_box.add_child(back_button)
 	var story := Label.new()
 	story.text = "This order tells the story. The real one goes together differently."
 	story.theme_type_variation = UiBaseTheme.NOTE
@@ -148,9 +152,14 @@ func _ready() -> void:
 	put_back_button.focus_mode = Control.FOCUS_NONE
 	put_back_button.pressed.connect(_ask_put_back)
 	actions.add_child(put_back_button)
-	_set_up_check(cutaway_check, "Cut away the front", _ask_cutaway)
-	cutaway_check.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	actions.add_child(cutaway_check)
+	cutaway_label.theme_type_variation = UiBaseTheme.NOTE
+	column.add_child(cutaway_label)
+	cutaway_slider.max_value = 100.0
+	cutaway_slider.step = 1.0
+	cutaway_slider.focus_mode = Control.FOCUS_NONE
+	cutaway_slider.custom_minimum_size.y = 24.0
+	cutaway_slider.value_changed.connect(_ask_cutaway)
+	column.add_child(cutaway_slider)
 	column.add_child(actions)
 	column.add_child(MachineRunControl.new())
 
@@ -162,6 +171,12 @@ func _ready() -> void:
 
 	_heading(part_title, 20)
 	column.add_child(part_title)
+	whole_button.text = "Show the whole machine"
+	whole_button.focus_mode = Control.FOCUS_NONE
+	whole_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	whole_button.visible = false
+	whole_button.pressed.connect(_ask_whole)
+	column.add_child(whole_button)
 	_part_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_part_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_part_scroll)
@@ -233,15 +248,8 @@ func _on_visit_changed(event: MachineEvents.VisitChanged) -> void:
 	_frame.visible = not event.on_foot
 
 
-func _ask_step() -> void:
-	if _complete:
-		_ask_mode(MachineEvents.Mode.TAKE_APART)
-	else:
-		EventBus.emit(MachineEvents.NextStepAsked.new())
-
-
-func _ask_step_back() -> void:
-	EventBus.emit(MachineEvents.StepBackAsked.new())
+func _ask_take_apart() -> void:
+	_ask_mode(MachineEvents.Mode.TAKE_APART)
 
 
 func _ask_variant(variant: StringName) -> void:
@@ -256,8 +264,8 @@ func _ask_put_back() -> void:
 	EventBus.emit(MachineEvents.PutBackAsked.new())
 
 
-func _ask_cutaway(on: bool) -> void:
-	EventBus.emit(MachineEvents.CutawayAsked.new(on))
+func _ask_cutaway(percent: float) -> void:
+	EventBus.emit(MachineEvents.CutawayAsked.new(percent / 100.0))
 
 
 func _on_exhibit_shown(event: MachineEvents.ExhibitShown) -> void:
@@ -282,33 +290,44 @@ func _on_exhibit_shown(event: MachineEvents.ExhibitShown) -> void:
 func _on_assembly_changed(event: MachineEvents.AssemblyChanged) -> void:
 	var building := event.mode == MachineEvents.Mode.BUILD
 	var apart := event.mode == MachineEvents.Mode.TAKE_APART
-	var changing := event.mode == MachineEvents.Mode.CHANGE
+	var starting := event.mode == MachineEvents.Mode.START
 	show_choice(mode_buttons, event.mode)
-	walk_button.disabled = changing or not _design.can_walk
+	walk_button.disabled = event.mode == MachineEvents.Mode.CHANGE or not _design.can_walk
 	_build_box.visible = building
 	for control: Control in [spread_slider, put_back_button, _numbers_rule, numbers]:
 		control.visible = apart
-	for check: CheckButton in [cutaway_check, plant_check]:
-		check.visible = building or apart or changing
+	cutaway_label.visible = event.mode != MachineEvents.Mode.TRACE
+	cutaway_slider.visible = cutaway_label.visible
+	# A start-up always has the plant there.
+	plant_check.visible = cutaway_label.visible and not starting
 	_hint.text = LOOK_HINT
 	if apart:
 		_hint.text = "Click a part to pull it out. " + LOOK_HINT
+	elif starting:
+		_hint.text = "Flip the switches in order. " + LOOK_HINT
 	_complete = event.waiting == &""
 	progress_label.text = "%d of %d parts in" % [event.step, event.total]
-	back_button.disabled = event.step <= 1
 	if not building:
 		return
+	carousel.show_step(event.parts, event.step, COLORS["accent"])
+	step_button.visible = _complete
 	if _complete:
 		need_label.text = "The machine is complete."
-		step_button.text = "Take it apart"
 		return
-	_hint.text = "Click the waiting part to put it in. " + LOOK_HINT
+	_hint.text = "Turn the cards, or click the waiting part to put it in. " + LOOK_HINT
 	var next := KnowledgeEntry.load_entry(event.waiting)
 	need_label.text = next.need
 	# With one part in there is no problem yet to have solved: its own line opens the story.
 	if event.step == 1:
 		need_label.text = "%s\n\n%s" % [KnowledgeEntry.load_entry(_design.heart).need, next.need]
-	step_button.text = "Put in the %s" % next.title.to_lower()
+
+
+func _ask_whole() -> void:
+	EventBus.emit(MachineEvents.PresentAsked.new(&""))
+
+
+func _on_part_presented(event: MachineEvents.PartPresented) -> void:
+	whole_button.visible = event.id != &""
 
 
 func _on_part_chosen(event: MachineEvents.PartChosen) -> void:
@@ -337,4 +356,5 @@ func _show_entry(entry: KnowledgeEntry) -> void:
 
 func _on_disassembly_changed(event: MachineEvents.DisassemblyChanged) -> void:
 	spread_slider.set_value_no_signal(event.spread)
-	cutaway_check.set_pressed_no_signal(event.cutaway)
+	cutaway_slider.set_value_no_signal(event.front * 100.0)
+	cutaway_label.text = "Front of the machine drawn at %d%%" % roundi(event.front * 100.0)

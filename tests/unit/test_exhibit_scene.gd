@@ -24,7 +24,7 @@ func test_taking_apart_starts_on_iter_cut_open_with_the_whole_machine_described(
 	_take_apart()
 	assert_eq(_hall.design.id, &"iter")
 	assert_true(_hall.disassembly.cutaway)
-	assert_true(_hall.panel.cutaway_check.button_pressed)
+	assert_eq(_hall.panel.cutaway_slider.value, 5.0)
 	assert_eq(_hall.panel.part_title.text, KnowledgeEntry.load_entry(&"tokamak").title)
 
 
@@ -59,7 +59,8 @@ func test_each_design_button_shows_that_design() -> void:
 
 
 func test_every_part_has_an_entry_and_every_entry_a_part() -> void:
-	var ids: Array[StringName] = [&"tokamak"]
+	# The operators' entry is about people, not a part.
+	var ids: Array[StringName] = [&"tokamak", &"tokamak.operators"]
 	for part in _hall.disassembly.parts():
 		ids.append(part.id)
 	var found: Array[StringName] = []

@@ -16,6 +16,10 @@ var _line_is_text: Array[bool] = []
 var _line_vectors: Array[PackedVector4Array] = []
 
 static var _sentence_end := RegEx.create_from_string("(?<=[.!?])\\s+(?=[A-Z0-9])")
+## A request for a thing and nothing finer about it; the group is the thing's name.
+static var _naming := RegEx.create_from_string(
+		"(?i)^(?:(?:can|could) you )?(?:please )?(?:what is|what's|what are|tell me about|show me|take me to|where is|where are"
+		+ "|explain|what does|what do)? ?(?:the |a |an )?(.+?)(?: do| does)?[.?!]*$")
 
 
 func _init(entries: Array[KnowledgeEntry], vectors: SentenceVectors) -> void:
@@ -50,6 +54,10 @@ func find(question: String, limit: int) -> Dictionary:
 	for i in ranks.size():
 		ranks[i] = (best_ask[i] + best_text[i]) / 2.0 + WORDS_SHARE * ranks[i]
 	var order := range(_entries.size())
+	# A bare name is too short to score well, and there is no doubt which entry it means.
+	var named := _named_by(question)
+	if named >= 0:
+		ranks[named] = 1.0
 	order.sort_custom(func(a: int, b: int) -> bool: return ranks[a] > ranks[b])
 	var found: Array[KnowledgeEntry] = []
 	for i: int in order.slice(0, limit):
@@ -59,6 +67,18 @@ func find(question: String, limit: int) -> Dictionary:
 
 static func sentences(text: String) -> PackedStringArray:
 	return _sentence_end.sub(text, "\n", true).split("\n", false)
+
+
+# The entry `question` asks for by name, -1 for none.
+func _named_by(question: String) -> int:
+	var naming := _naming.search(question.strip_edges())
+	if naming == null:
+		return -1
+	var name := naming.get_string(1).to_lower()
+	for i in _entries.size():
+		if name == _entries[i].title.to_lower() or name in _entries[i].called:
+			return i
+	return -1
 
 
 func _add_line(line: String, entry: int, is_text: bool) -> void:

@@ -7,7 +7,7 @@ enum Place { HALL, MAGNETS, CHAMBER }
 
 ## Following the power back from a socket, building the machine up one part at a time, taking the whole
 ## one apart, or turning it into another design.
-enum Mode { TRACE, BUILD, TAKE_APART, CHANGE }
+enum Mode { TRACE, BUILD, TAKE_APART, CHANGE, START }
 
 
 ## Asked for: how far apart the whole machine should be, 0 to 1.
@@ -22,11 +22,12 @@ class PutBackAsked extends RefCounted:
 	pass
 
 
+## Asked for: how solid the front of the machine is drawn, 0 (gone) to 1 (whole).
 class CutawayAsked extends RefCounted:
-	var on: bool
+	var front: float
 
-	func _init(value: bool) -> void:
-		on = value
+	func _init(value: float) -> void:
+		front = value
 
 
 ## Asked for: another design, on show as soon as it is built. `mode` is the Mode it arrives in, -1 the one now.
@@ -73,6 +74,13 @@ class ModeAsked extends RefCounted:
 
 
 ## Asked for: the next part while building, the next stop while tracing, the next swap while changing.
+class StepAsked extends RefCounted:
+	var step: int
+
+	func _init(parts_in: int) -> void:
+		step = parts_in
+
+
 class NextStepAsked extends RefCounted:
 	pass
 
@@ -84,17 +92,19 @@ class StepBackAsked extends RefCounted:
 
 
 ## Happened: the mode or what is built changed. `step` of `total` parts are in; `waiting` is the part that
-## comes next, empty when the machine is complete or not being built.
+## comes next, empty when the machine is complete or not being built. `parts` are all of them in building order.
 class AssemblyChanged extends RefCounted:
 	var mode: Mode
 	var step: int
 	var total: int
 	var waiting: StringName
+	var parts: Array[MachinePart]
 
-	func _init(now: Mode, parts_in: int, of_parts: int, next_part: StringName) -> void:
+	func _init(now: Mode, in_order: Array[MachinePart], parts_in: int, next_part: StringName) -> void:
 		mode = now
+		parts = in_order
 		step = parts_in
-		total = of_parts
+		total = in_order.size()
 		waiting = next_part
 
 
@@ -188,11 +198,13 @@ class PartMoved extends RefCounted:
 ## Happened: the asked spread or the cutaway changed.
 class DisassemblyChanged extends RefCounted:
 	var spread: float
+	var front: float
 	var cutaway: bool
 
-	func _init(value: float, cut: bool) -> void:
+	func _init(value: float, cut_front: float) -> void:
 		spread = value
-		cutaway = cut
+		front = cut_front
+		cutaway = cut_front < 1.0
 
 
 ## Happened: the selection changed. An empty id means nothing is selected.
@@ -201,6 +213,60 @@ class PartChosen extends RefCounted:
 
 	func _init(value: StringName) -> void:
 		id = value
+
+
+## Asked for: one part shown on its own, or with an empty id all of them again.
+class PresentAsked extends RefCounted:
+	var id: StringName
+
+	func _init(value: StringName) -> void:
+		id = value
+
+
+## Happened: one part is shown on its own, or with an empty id none is.
+class PartPresented extends RefCounted:
+	var id: StringName
+
+	func _init(value: StringName) -> void:
+		id = value
+
+
+## Asked for: the trace of the power at this stop. An id that is no stop is left alone.
+class StopAsked extends RefCounted:
+	var id: StringName
+
+	func _init(value: StringName) -> void:
+		id = value
+
+
+## Asked for: the start-up switch at this place flipped.
+class SwitchAsked extends RefCounted:
+	var index: int
+
+	func _init(value: int) -> void:
+		index = value
+
+
+## Happened: the start-up is on show or not, with this many switches on.
+class StartUpChanged extends RefCounted:
+	var active: bool
+	## False for a design with no start-up.
+	var available: bool
+	var level: int
+	var says: String
+	## The ids whose workings are drawn.
+	var working: Array[StringName]
+	## Whether steam goes through the plant.
+	var steam: bool
+
+	func _init(on_show: bool, has_one: bool, switches_on: int, said: String, drawn: Array[StringName],
+			steaming: bool) -> void:
+		active = on_show
+		available = has_one
+		level = switches_on
+		says = said
+		working = drawn
+		steam = steaming
 
 
 ## Happened: a design is now on show.
@@ -220,6 +286,14 @@ class VisitAsked extends RefCounted:
 
 
 ## Asked for: stop walking and look from outside again.
+## Asked for: keep the visitor's feet on the ground, or let them fly.
+class GroundedAsked extends RefCounted:
+	var on: bool
+
+	func _init(value: bool) -> void:
+		on = value
+
+
 class VisitEndAsked extends RefCounted:
 	pass
 
