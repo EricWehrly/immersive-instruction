@@ -36,12 +36,13 @@ func _init(entries: Array[KnowledgeEntry], vectors: SentenceVectors) -> void:
 
 
 ## {entries (the best `limit`, best first), sureness (the first one's rank)}, or {error}.
+## Without the sentence model, shared words and names decide, and only a name is sure.
 func find(question: String, limit: int) -> Dictionary:
 	if _line_vectors.is_empty():
 		_line_vectors = await _vectors.remembered(_lines)
 	var asked := await _vectors.of([question])
 	if _line_vectors.is_empty() or asked.is_empty():
-		return {"error": _vectors.failure}
+		return _find_by_words(question, limit)
 	var best_ask: PackedFloat32Array = []
 	var best_text: PackedFloat32Array = []
 	best_ask.resize(_entries.size())
@@ -53,11 +54,31 @@ func find(question: String, limit: int) -> Dictionary:
 	var ranks := _words.scores(question)
 	for i in ranks.size():
 		ranks[i] = (best_ask[i] + best_text[i]) / 2.0 + WORDS_SHARE * ranks[i]
-	var order := range(_entries.size())
 	# A bare name is too short to score well, and there is no doubt which entry it means.
 	var named := _named_by(question)
 	if named >= 0:
 		ranks[named] = 1.0
+	return _best(ranks, limit)
+
+
+func _find_by_words(question: String, limit: int) -> Dictionary:
+	var ranks := _words.scores(question)
+	var named := _named_by(question)
+	var most := 0.0
+	for i in ranks.size():
+		most = maxf(most, ranks[i])
+	if named < 0 and most == 0.0:
+		return {"error": _vectors.failure}
+	# Word scores have no ceiling: scaled under CLOSE's margin, they order the picks and stay unsure.
+	for i in ranks.size():
+		ranks[i] = QuestionDesk.CLOSE + (QuestionDesk.SURE - QuestionDesk.CLOSE) * 0.5 * ranks[i] / maxf(most, 1.0)
+	if named >= 0:
+		ranks[named] = 1.0
+	return _best(ranks, limit)
+
+
+func _best(ranks: PackedFloat32Array, limit: int) -> Dictionary:
+	var order := range(_entries.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return ranks[a] > ranks[b])
 	var found: Array[KnowledgeEntry] = []
 	for i: int in order.slice(0, limit):

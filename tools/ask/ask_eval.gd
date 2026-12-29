@@ -22,6 +22,11 @@ func _ready() -> void:
 	add_child(desk)
 	var began := Time.get_ticks_msec()
 	await desk.answer("Ready?", &"iter", &"")
+	# Scores from words alone would pass for the model's.
+	if desk.vectors.failure != "":
+		printerr("ASK_EVAL " + desk.vectors.failure)
+		get_tree().quit(1)
+		return
 	print("ASK_EVAL first question ms=%d" % (Time.get_ticks_msec() - began))
 
 	var rows: Array[Dictionary] = []

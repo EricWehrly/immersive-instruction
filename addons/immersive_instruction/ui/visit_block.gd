@@ -10,7 +10,7 @@ const PLACE_KEYS := {KEY_1: MachineEvents.Place.HALL, KEY_2: MachineEvents.Place
 		KEY_3: MachineEvents.Place.CHAMBER}
 const FLY_KEYS := "WASD fly   E up   Q down   Shift faster"
 const WALK_KEYS := "WASD walk   Shift run   Ctrl crouch"
-const OTHER_KEYS := "   click: what is that   hold V: ask   Space pause   P pause voice   G ground   Esc frees the mouse   Backspace leave"
+const OTHER_KEYS := "   click: what is that   Space pause   P pause voice   G ground   Esc frees the mouse   Backspace leave"
 
 var place_buttons: Dictionary = {}
 var leave_button := Button.new()
@@ -87,7 +87,7 @@ func _ready() -> void:
 	grounded_check.focus_mode = Control.FOCUS_NONE
 	grounded_check.toggled.connect(_ask_grounded)
 	column.add_child(grounded_check)
-	keys_label.text = FLY_KEYS + OTHER_KEYS
+	keys_label.text = _keys(FLY_KEYS)
 	keys_label.theme_type_variation = UiBaseTheme.NOTE
 	keys_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	keys_label.add_theme_font_size_override("font_size", 13)
@@ -125,7 +125,11 @@ func _ask_grounded(on: bool) -> void:
 
 func _on_grounded_asked(event: MachineEvents.GroundedAsked) -> void:
 	grounded_check.set_pressed_no_signal(event.on)
-	keys_label.text = (WALK_KEYS if event.on else FLY_KEYS) + OTHER_KEYS
+	keys_label.text = _keys(WALK_KEYS if event.on else FLY_KEYS)
+
+
+static func _keys(moving: String) -> String:
+	return moving + OTHER_KEYS + ("   hold V: ask" if WhisperServer.available() else "")
 
 
 func _ask_leave() -> void:

@@ -173,7 +173,8 @@ func _update_look() -> void:
 		var cut := mesh in _cut_meshes
 		var solid := (1.0 - _ghost * GHOST_CLEAR) * (_front if cut else 1.0)
 		mesh.transparency = 1.0 - solid
-		mesh.visible = solid > 0.0
+		# The Compatibility renderer ignores `transparency`, so there a mostly clear mesh is left undrawn.
+		mesh.visible = solid > (0.5 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.0)
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _ghost > 0.5 or is_cut_away(mesh) \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 

@@ -240,6 +240,9 @@ started and stopped by the game. What it heard shows as "You: ..." and is asked 
 It is given the part names as a hint. About 0.8 s a question on a synthetic voice *(your voice and microphone not
 tried)*.
 
+**In a browser:** no Whisper or sentence model, so voice input is hidden and typed questions match by words.
+**Follow-up (wanted):** speech in the web build, for example whisper.cpp compiled to WebAssembly.
+
 **Out, built:** the question and then the answer light up word by word, at the recording's pace where there is one,
 else at 15 characters a second in silence.
 

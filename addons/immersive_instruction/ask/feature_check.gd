@@ -17,10 +17,18 @@ func _ready() -> void:
 	# Tests build the hall with no device and no server to try.
 	if DisplayServer.get_name() == "headless":
 		return
-	_matching()
-	_speech()
-	_microphone()
+	# What cannot work here is left off the list, not shown as broken.
+	if not OS.has_feature("web"):
+		_matching()
+	if WhisperServer.available():
+		_speech()
+		_microphone()
 	_voice()
+
+
+## How many reports `_ready` will raise.
+static func expected() -> int:
+	return 1 + int(not OS.has_feature("web")) + 2 * int(WhisperServer.available())
 
 
 func _report(feature: String, works: bool, detail: String) -> void:
@@ -32,7 +40,7 @@ func _matching() -> void:
 	var vectors := SentenceVectors.new()
 	add_child(vectors)
 	var made := await vectors.of(PackedStringArray(["ready"]))
-	_report(MATCHING, not made.is_empty(), "" if not made.is_empty() else "Start Ollama. " + vectors.failure)
+	_report(MATCHING, not made.is_empty(), "" if not made.is_empty() else "Matching by words only; start Ollama for more. " + vectors.failure)
 	vectors.queue_free()
 
 
@@ -49,7 +57,7 @@ func _speech() -> void:
 		if up:
 			break
 		await get_tree().create_timer(WAIT).timeout
-	_report(SPEECH, up, "" if up else "Run tools/fetch_runtime.sh.")
+	_report(SPEECH, up, "" if up else "The speech server did not start.")
 	http.queue_free()
 
 

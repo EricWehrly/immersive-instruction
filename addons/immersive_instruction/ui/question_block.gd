@@ -45,7 +45,8 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
-	edit.placeholder_text = "Type and press Enter, or hold V and speak"
+	edit.placeholder_text = "Type and press Enter, or hold V and speak" if WhisperServer.available() \
+			else "Type a question and press Enter"
 	edit.max_length = LONGEST_QUESTION
 	edit.text_submitted.connect(_ask)
 	add_child(edit)

@@ -43,6 +43,11 @@ func _arrange(hall: ExhibitHall, shot: String) -> void:
 	var variant := StringName(shot.get_slice("_", 0))
 	if variant != hall.design.id:
 		hall.show_variant(variant)
+	# README pictures leave out the start-up report: a hidden desktop has no microphone to report well.
+	if OS.get_environment("EXHIBIT_CLEAN") == "1":
+		for node in hall.find_children("*", "PanelContainer", true, false):
+			if node is FeatureBlock:
+				node.modulate.a = 0.0
 	var state := shot.get_slice("_", 1)
 	# <design>_figure is the opening view; <design>_walk_<place> stands there.
 	if state == "figure":

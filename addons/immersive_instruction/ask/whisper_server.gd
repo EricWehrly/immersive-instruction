@@ -43,6 +43,12 @@ static func runtime() -> String:
 	return ProjectSettings.globalize_path("res://runtime")
 
 
+## False where voice questions cannot work: in a browser, or without the program and model.
+static func available() -> bool:
+	return not OS.has_feature("web") and FileAccess.file_exists(runtime().path_join(PROGRAM)) \
+			and FileAccess.file_exists(runtime().path_join(MODEL))
+
+
 ## The words in `samples`, or "" with `failure` set when the server could not be asked. `expected` names
 ## things likely to be said, which the model would otherwise misspell.
 func words_in(samples: PackedByteArray, expected: String) -> String:
@@ -96,10 +102,10 @@ static func wav(samples: PackedByteArray) -> PackedByteArray:
 
 
 func _start() -> void:
+	if not available():
+		return
 	var program := runtime().path_join(PROGRAM)
 	var model := runtime().path_join(MODEL)
-	if not FileAccess.file_exists(program) or not FileAccess.file_exists(model):
-		return
 	# A port already taken means one is running, perhaps left by a game that was ended by force.
 	var taken := TCPServer.new()
 	if taken.listen(PORT, HOST) != OK:

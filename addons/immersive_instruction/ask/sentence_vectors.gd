@@ -24,6 +24,10 @@ func _ready() -> void:
 ## One vector of length 1 for each text, in order. Empty when the model could not be reached.
 func of(texts: PackedStringArray) -> Array[PackedVector4Array]:
 	var vectors: Array[PackedVector4Array] = []
+	# A page may not reach a program on the visitor's machine, and asking can prompt them.
+	if OS.has_feature("web"):
+		failure = "no sentence model in a browser"
+		return vectors
 	# On the graphics card it would push the picture's own work aside, and win a few milliseconds.
 	var body := JSON.stringify({"model": model, "input": texts, "options": {"num_gpu": 0}})
 	var sent := _http.request(url + "/api/embed", ["Content-Type: application/json"], HTTPClient.METHOD_POST, body)

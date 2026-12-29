@@ -232,10 +232,19 @@ func test_it_is_the_last_answer_until_a_part_is_chosen() -> void:
 
 func test_a_model_that_fails_is_not_a_gap() -> void:
 	_desk().vectors.failure = "not running"
-	EventBus.emit(AskEvents.QuestionAsked.new("Central solenoid"))
+	EventBus.emit(AskEvents.QuestionAsked.new("Zzyzx qwop"))
 	assert_eq(_heard.size(), 1)
 	assert_is(_heard[0], AskEvents.AnswerFailed)
 	assert_false(FileAccess.file_exists(LOG))
+
+
+func test_without_the_model_a_name_is_answered_and_shared_words_give_picks() -> void:
+	_desk().vectors.failure = "not running"
+	EventBus.emit(AskEvents.QuestionAsked.new("What is the central solenoid?"))
+	assert_true(_heard[0].sure)
+	EventBus.emit(AskEvents.QuestionAsked.new("Why are the magnets so cold?"))
+	assert_false(_heard[1].sure)
+	assert_gt(_heard[1].entries.size(), 1)
 
 
 func test_the_box_asks_and_says_what_came_of_it() -> void:

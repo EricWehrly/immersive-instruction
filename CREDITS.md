@@ -4,6 +4,7 @@ Third-party work in this project, with its licence. Add an entry in the same com
 
 ## Libraries
 
+- [Godot Engine](https://godotengine.org/license), MIT, Juan Linietsky, Ariel Manzur and contributors
 - edub-toolkit (submodule), GUIDE and GUT (through the toolkit)
 
 ## Voice

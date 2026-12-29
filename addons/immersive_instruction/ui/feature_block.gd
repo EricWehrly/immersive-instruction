@@ -6,7 +6,6 @@ extends PanelContainer
 const SHOWN_WHEN_WELL := 8.0
 const WORKS := Color(0.55, 0.9, 0.6)
 const BROKEN := Color(1.0, 0.6, 0.45)
-const EXPECTED := 4
 
 var lines: Dictionary = {}
 
@@ -44,5 +43,5 @@ func _on_feature_checked(event: AskEvents.FeatureChecked) -> void:
 	lines[event.feature] = line
 	visible = true
 	_failed = _failed or not event.works
-	if lines.size() == EXPECTED and not _failed:
+	if lines.size() == FeatureCheck.expected() and not _failed:
 		get_tree().create_timer(SHOWN_WHEN_WELL).timeout.connect(hide)

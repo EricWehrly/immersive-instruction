@@ -124,7 +124,8 @@ func _ready() -> void:
 	add_child(QuestionDesk.new())
 	add_child(MachinePointer.new())
 	add_child(Narrator.new())
-	add_child(TalkInput.new())
+	if WhisperServer.available():
+		add_child(TalkInput.new())
 	add_child(FeatureCheck.new())
 	workings = MachineWorkings.new()
 	viewer.subject_anchor.add_child(workings)
